@@ -1,6 +1,6 @@
-"""Ultra-minimal Dynamic Island HUD, Task Monitor, Approval Dialog, and Settings for Jothi 2.0.
+"""Ultra-minimal Dynamic Island HUD, Task Monitor, Approval Dialog, and Settings for Tara.
 
-Preserves the Jothi 1.0 obsidian-glass Dynamic Island pill and adds:
+Preserves the obsidian-glass Dynamic Island pill and adds:
 - Extended agent state palettes (thinking, acting, verifying, speaking, error)
 - Integrated Task Monitor inside the expandable drawer with Cancel Task button
 - Interactive ApprovalDialog for risky tool calls (Levels 2–4)
@@ -359,7 +359,7 @@ class ApprovalDialog(QDialog):
     def __init__(self, request_payload: dict[str, Any], parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("approvalDialog")
-        self.setWindowTitle("Jothi Action Approval")
+        self.setWindowTitle("Tara Action Approval")
         self.setMinimumWidth(420)
         self.setStyleSheet(DARK_STYLE)
 
@@ -418,7 +418,7 @@ class SettingsDialog(QDialog):
     def __init__(self, config: JothiConfig, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("settingsDialog")
-        self.setWindowTitle("Jothi 2.0 Settings")
+        self.setWindowTitle("Tara Settings")
         self.setMinimumWidth(480)
         self.setStyleSheet(DARK_STYLE)
         self._config = config
@@ -427,7 +427,7 @@ class SettingsDialog(QDialog):
         layout.setContentsMargins(20, 18, 20, 18)
         layout.setSpacing(10)
 
-        header = QLabel("JOTHI 2.0  •  SETTINGS")
+        header = QLabel("TARA  •  SETTINGS")
         header.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
         header.setStyleSheet("color: #f8fafc; letter-spacing: 1.5px;")
         layout.addWidget(header)
@@ -537,7 +537,7 @@ class SettingsDialog(QDialog):
 
         self.extra_prompt = QPlainTextEdit(config.system_prompt_extra)
         self.extra_prompt.setMaximumHeight(60)
-        self.extra_prompt.setPlaceholderText("Optional custom instructions for Jothi...")
+        self.extra_prompt.setPlaceholderText("Optional custom instructions for Tara...")
         form.addRow("Custom Prompt:", self.extra_prompt)
 
         layout.addLayout(form)
@@ -631,7 +631,7 @@ class JothiHUD(QWidget):
         self._glow_phase = 0.0
         self._stats_text = ""
 
-        self.setWindowTitle("Jothi 2.0")
+        self.setWindowTitle("Tara")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.WindowStaysOnTopHint
@@ -684,7 +684,7 @@ class JothiHUD(QWidget):
 
         drawer_hdr = QHBoxLayout()
         drawer_hdr.setSpacing(6)
-        self.drawer_title = QLabel("Jothi 2.0")
+        self.drawer_title = QLabel("Tara")
         self.drawer_title.setStyleSheet("color: #f8fafc; font-weight: 700; font-size: 11px;")
         drawer_hdr.addWidget(self.drawer_title)
         drawer_hdr.addStretch()
@@ -857,7 +857,7 @@ class JothiHUD(QWidget):
         menu.addAction("Settings…", self.settings_requested.emit)
         menu.addAction("Re-center Island", self.snap_to_top_center)
         menu.addSeparator()
-        menu.addAction("Quit Jothi", self.quit_requested.emit)
+        menu.addAction("Quit Tara", self.quit_requested.emit)
         menu.exec(event.globalPos())
 
     def set_status(self, state: str, detail: str) -> None:
@@ -899,7 +899,7 @@ class JothiHUD(QWidget):
             badge_bg, badge_fg, label = "rgba(14,165,233,0.22)", "#7dd3fc", "YOU"
             msg_color = "#f1f5f9"
         elif role == "assistant":
-            badge_bg, badge_fg, label = "rgba(99,102,241,0.24)", "#c4b5fd", "JOTHI"
+            badge_bg, badge_fg, label = "rgba(99,102,241,0.24)", "#c4b5fd", "TARA"
             msg_color = "#e2e8f0"
         else:
             badge_bg, badge_fg, label = "rgba(148,163,184,0.16)", "#94a3b8", "SYSTEM"
@@ -1010,3 +1010,7 @@ class JothiHUD(QWidget):
         if event.button() == Qt.MouseButton.LeftButton:
             self.snap_to_top_center()
             event.accept()
+
+
+# Primary Tara alias (preserves JothiHUD for backward compatibility)
+TaraHUD = JothiHUD

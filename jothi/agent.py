@@ -1,4 +1,4 @@
-"""Unified Jothi 2.0 Agent — local-first Ollama AgentRuntime + optional Gemini Live compatibility.
+"""Unified Tara Agent — local-first Ollama AgentRuntime + optional Gemini Live compatibility.
 
 Runs on a dedicated background asyncio thread and communicates with the PyQt6
 UI thread exclusively via Qt signals so the UI thread is never blocked.
@@ -37,7 +37,7 @@ from jothi.voice.tts import EdgeTTSBackend
 
 
 class JothiAgent(QObject):
-    """Bridges Jothi 2.0 AgentRuntime (Ollama local-first) or optional Gemini Live with PyQt6 UI."""
+    """Bridges Tara's AgentRuntime (Ollama local-first) or optional Gemini Live with PyQt6 UI."""
 
     # Existing Jothi 1.0 signals (preserved)
     status_changed = pyqtSignal(str, str)  # (state, detail)
@@ -282,7 +282,7 @@ class JothiAgent(QObject):
         self._running = True
         self._paused = False
         self.controller.paused = False
-        self.status_changed.emit("connecting", f"Starting Jothi ({provider})...")
+        self.status_changed.emit("connecting", f"Starting Tara ({provider})...")
         self._thread = threading.Thread(target=self._run_thread, args=(provider,), daemon=True)
         self._thread.start()
 
@@ -434,3 +434,7 @@ class JothiAgent(QObject):
             self.transcript_received.emit("system", f"Connected to optional Gemini Live ({self.config.model})")
             assert self._stop_event is not None
             await self._stop_event.wait()
+
+
+# Primary Tara alias (preserves JothiAgent for backward compatibility)
+TaraAgent = JothiAgent

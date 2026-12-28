@@ -1,4 +1,4 @@
-"""Jothi 2.0 — Desktop entry point.
+"""Tara — Desktop entry point.
 
 Launches:
 - Transparent click-through screen overlay (AI cursor, highlights, arrows, annotations)
@@ -45,7 +45,7 @@ def main() -> int:
     enable_windows_dpi_awareness()
 
     app = QApplication(sys.argv)
-    app.setApplicationName("Jothi")
+    app.setApplicationName("Tara")
     app.setQuitOnLastWindowClosed(False)
 
     config = JothiConfig.load()
@@ -81,7 +81,7 @@ def main() -> int:
         overlay.update()
 
     def on_error(msg: str) -> None:
-        print(f"[Jothi ERROR] {msg}", flush=True)
+        print(f"[Tara ERROR] {msg}", flush=True)
         hud.open_drawer(force=True)
         hud.append_transcript("system", f"⚠ {msg}")
 
@@ -189,7 +189,7 @@ def main() -> int:
 
     hud.append_transcript(
         "system",
-        f"Hi, I'm Jothi 2.0 (provider: {config.provider}). Click the orb to start or right-click for Chat, Demo, and Settings.",
+        f"Hi, I'm Tara (provider: {config.provider}). Click the orb to start or right-click for Chat, Demo, and Settings.",
     )
     return app.exec()
 

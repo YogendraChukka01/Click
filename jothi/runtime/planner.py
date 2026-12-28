@@ -54,7 +54,7 @@ class TaskPlanner:
             )
         tools_block = "\n".join(tool_lines) if tool_lines else "(no tools registered)"
         return (
-            "You are Jothi's Task Planner. Convert the user's request into a concise, accurate JSON plan.\n"
+            "You are Tara's Task Planner. Convert the user's request into a concise, accurate JSON plan.\n"
             "Rules:\n"
             "1. If the user is only asking a conversational question that needs no desktop/file/system tools, "
             "set requires_tools=false and steps=[].\n"

@@ -18,6 +18,7 @@ env/
 *.sqlite
 *.sqlite3
 *.jsonl
+.tara/
 .jothi/
 
 # OS & IDE files

@@ -279,7 +279,7 @@ class TestModelRouterAndContext(unittest.IsolatedAsyncioTestCase):
             for i in range(12)
         ]
         snap = cm.build_messages(
-            base_system_prompt="You are Jothi.",
+            base_system_prompt="You are Tara.",
             conversation=history,
             user_preferences={"editor": "VS Code"},
             relevant_memories=["User prefers concise answers."],

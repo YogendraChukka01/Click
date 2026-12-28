@@ -72,7 +72,7 @@ class TestToolsAndExecutor(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(bad_res.ok)
 
     def test_legacy_exports_preserved(self) -> None:
-        self.assertIn("Jothi", SYSTEM_PROMPT)
+        self.assertIn("Tara", SYSTEM_PROMPT)
         # Unknown tool returns clean error dict
         class DummyCtrl:
             pass

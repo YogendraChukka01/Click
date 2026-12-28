@@ -1,8 +1,10 @@
-"""Configuration management for Jothi 2.0.
+"""Configuration management for Tara (local-first personal AI desktop agent).
 
 Local-first defaults:
 - Primary provider: Ollama (local server)
 - Optional cloud fallback (Gemini): disabled by default, requires explicit opt-in
+- Non-destructive data directory resolution: prefers ~/.tara, automatically falling back
+  to existing ~/.jothi data if present so prior user config/memory/tasks are preserved.
 - Secrets are never included in redacted exports or logs
 """
 
@@ -14,7 +16,23 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-CONFIG_DIR = Path.home() / ".jothi"
+TARA_CONFIG_DIR = Path.home() / ".tara"
+LEGACY_CONFIG_DIR = Path.home() / ".jothi"
+
+
+def resolve_data_dir(home: Path | None = None) -> Path:
+    """Return ~/.tara by default, preserving existing ~/.jothi data if ~/.tara does not exist yet."""
+    base = home or Path.home()
+    tara_dir = base / ".tara"
+    legacy_dir = base / ".jothi"
+    if tara_dir.exists():
+        return tara_dir
+    if legacy_dir.exists():
+        return legacy_dir
+    return tara_dir
+
+
+CONFIG_DIR = resolve_data_dir()
 CONFIG_PATH = CONFIG_DIR / "config.json"
 
 
@@ -31,9 +49,9 @@ def default_allowed_directories() -> list[str]:
 
 @dataclass
 class JothiConfig:
-    """Persistent user settings (backward-compatible with Jothi 1.0)."""
+    """Persistent user settings for Tara (class name retained for backward compatibility; aliased as TaraConfig)."""
 
-    # --- Intelligence & Provider settings (Jothi 2.0 local-first) ---
+    # --- Intelligence & Provider settings (local-first) ---
     provider: str = "ollama"  # ollama | gemini | mock
     ollama_host: str = "127.0.0.1"
     ollama_port: int = 11434
@@ -121,17 +139,17 @@ class JothiConfig:
     def resolved_memory_db_path(self) -> Path:
         if self.memory_db_path.strip():
             return Path(self.memory_db_path).expanduser()
-        return CONFIG_DIR / "memory.db"
+        return resolve_data_dir() / "memory.db"
 
     def resolved_task_db_path(self) -> Path:
         if self.task_db_path.strip():
             return Path(self.task_db_path).expanduser()
-        return CONFIG_DIR / "tasks.db"
+        return resolve_data_dir() / "tasks.db"
 
     def resolved_audit_log_path(self) -> Path:
         if self.audit_log_path.strip():
             return Path(self.audit_log_path).expanduser()
-        return CONFIG_DIR / "audit.jsonl"
+        return resolve_data_dir() / "audit.jsonl"
 
     def redacted_dict(self) -> dict[str, Any]:
         """Return a safe copy of settings with secrets redacted for logging/diagnostics."""
@@ -142,7 +160,7 @@ class JothiConfig:
 
     @classmethod
     def load(cls, path: Path | None = None) -> "JothiConfig":
-        target = path or CONFIG_PATH
+        target = path or (resolve_data_dir() / "config.json")
         if not target.exists():
             return cls()
         try:
@@ -154,7 +172,11 @@ class JothiConfig:
         return cls(**filtered)
 
     def save(self, path: Path | None = None) -> Path:
-        target = path or CONFIG_PATH
+        target = path or (resolve_data_dir() / "config.json")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
         return target
+
+
+# Primary Tara alias (preserves JothiConfig for backward compatibility)
+TaraConfig = JothiConfig

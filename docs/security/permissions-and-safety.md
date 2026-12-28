@@ -1,4 +1,4 @@
-# Jothi 2.0 — Permissions, Safety & Privacy Model
+# Tara — Permissions, Safety & Privacy Model
 
 ## Core Principle
 
@@ -22,9 +22,9 @@ A language model never directly controls `PyAutoGUI`, executes arbitrary shell c
 
 ## Emergency Stop & Interruption
 
-- **Global hotkey `ESC`**: Calls `JothiAgent.emergency_stop()`, which sets `PermissionManager.trigger_emergency_stop()`, cancels active tasks via `AgentRuntime.stop_all()`, stops TTS playback, and returns full control to the user.
+- **Global hotkey `ESC`**: Calls `TaraAgent.emergency_stop()`, which sets `PermissionManager.trigger_emergency_stop()`, cancels active tasks via `AgentRuntime.stop_all()`, stops TTS playback, and returns full control to the user.
 - **Spoken / typed `"stop"`**: Immediately transitions the active task to `TaskState.CANCELLED`.
-- **Voice barge-in**: Speaking while Jothi is speaking triggers `VoicePipeline.interrupt_speaking()` and clears audio playback.
+- **Voice barge-in**: Speaking while Tara is speaking triggers `VoicePipeline.interrupt_speaking()` and clears audio playback.
 
 ---
 
@@ -39,7 +39,7 @@ A language model never directly controls `PyAutoGUI`, executes arbitrary shell c
 ## Secret Redaction & Prompt-Injection Defense
 
 - **Secret detection (`jothi/safety/redaction.py`)**: Detects API keys (`AIza...`, `sk-...`, `ghp_...`, `AKIA...`), bearer tokens, private key blocks, and key/value credentials.
-- **Audit log redaction**: `AuditLogger` (`~/.jothi/audit.jsonl`) passes all arguments and summaries through `redact_dict()` and `redact_secrets()` before writing.
+- **Audit log redaction**: `AuditLogger` (`~/.tara/audit.jsonl`, falling back to `~/.jothi/audit.jsonl` for legacy profiles) passes all arguments and summaries through `redact_dict()` and `redact_secrets()` before writing.
 - **Memory secret guard**: `MemoryManager.save_fact()` and `save_preference()` reject inputs containing detected secrets (`ValueError`).
 - **Untrusted content wrapping**: External webpage or file text is wrapped with `sanitize_untrusted_text()` (`[UNTRUSTED DATA FROM ...]`) and flagged if prompt-injection patterns are detected.
 
@@ -48,5 +48,5 @@ A language model never directly controls `PyAutoGUI`, executes arbitrary shell c
 ## Local-First Privacy & Cloud Consent
 
 - **Default provider**: `ollama` on local `127.0.0.1:11434`.
-- **No silent cloud fallback**: `allow_cloud_fallback` defaults to `False`. If local Ollama is unavailable, Jothi fails with a clear local error rather than silently switching to Gemini.
+- **No silent cloud fallback**: `allow_cloud_fallback` defaults to `False`. If local Ollama is unavailable, Tara fails with a clear local error rather than silently switching to Gemini.
 - **No silent screenshot upload**: `allow_cloud_screen_upload` defaults to `False`. Even if `allow_cloud_fallback=True`, screen images are never routed to a cloud provider without explicit opt-in.

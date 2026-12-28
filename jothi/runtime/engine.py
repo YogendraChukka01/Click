@@ -1,4 +1,4 @@
-"""AgentRuntime — core lifecycle engine for Jothi 2.0.
+"""AgentRuntime — core lifecycle engine for Tara (v2.0).
 
 Executes the full task lifecycle:
 IDLE -> UNDERSTANDING -> PLANNING -> [AWAITING_APPROVAL] -> EXECUTING -> VERIFYING -> COMPLETED
@@ -69,7 +69,7 @@ class AgentRuntime:
         self._paused = False
         self._resume_event = asyncio.Event()
         self._resume_event.set()
-        self._conversation_id = self.memory.conversations.create_conversation(title="Jothi Session")
+        self._conversation_id = self.memory.conversations.create_conversation(title="Tara Session")
         self._conversation_history: list[Message] = []
 
     @property

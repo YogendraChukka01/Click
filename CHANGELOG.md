@@ -1,37 +1,32 @@
 # Changelog
 
-All notable changes to **Jothi** (Click) are documented in this file.
+All notable changes to **Tara** (formerly Jothi / Click) are documented in this file.
 
-## [2.0.0] — Local-First Personal AI Desktop Agent (`feat/jothi-2.0`)
+## [2.0.1] — Complete Rebranding to Tara (`feat/jothi-2.0`)
+
+### Changed
+- **Project-Wide Identity Migration (Jothi → Tara)**:
+  - Updated AI system prompt (`jothi/tools/legacy.py`), Task Planner prompt (`jothi/runtime/planner.py`), and session metadata (`jothi/runtime/engine.py`) so Ollama and optional cloud models consistently introduce themselves and behave as **Tara** (Personal AI Assistant).
+  - Rebranded desktop interface (`jothi/hud.py`, `jothi/overlay.py`, `jothi/demo.py`, `jothi/agent.py`, `run.py`) with `"Tara"` window titles, `"TARA • SETTINGS"`, `"TARA"` chat badges, `"Tara Action Approval"`, `"Quit Tara"`, and Tara demo walkthrough.
+  - Added `start_tara.bat` launcher while preserving `start_jothi.bat` for existing shortcuts.
+  - Updated default local data directory in `jothi/config.py` to `~/.tara` with automatic non-destructive fallback to `~/.jothi` when prior user data exists.
+  - Exported primary aliases (`TaraConfig`, `TaraAgent`, `TaraHUD`, `TaraOverlay`) and `APP_NAME = "Tara"` while retaining internal `jothi/` package imports and legacy class names for 100% backward compatibility.
+  - Updated `README.md`, `CHANGELOG.md`, `requirements.txt`, `.gitignore`, and all `docs/` guides to Tara.
+  - Added `tests/test_tara_rebrand.py` to verify Tara identity, non-destructive data fallback, and backward-compatibility aliases.
+
+## [2.0.0] — Local-First Personal AI Desktop Agent
 
 ### Added
-- **Intelligence Layer (`jothi/intelligence/`)**:
-  - Provider abstraction (`ModelProvider`, `ChatRequest`, `ChatResponse`, `ChatChunk`, `ModelCapabilities`, normalized errors).
-  - Local-first `OllamaProvider` talking directly to Ollama REST endpoints (`/api/version`, `/api/tags`, `/api/show`, `/api/chat`) with model discovery, capability detection, streaming, tool calling, vision gating, timeouts, and cancellation.
-  - `ModelRouter` enforcing local-first execution and explicit opt-in consent before cloud fallback or cloud screenshot uploads.
-  - `ContextManager` with bounded turn windows and automatic history summarization.
-  - Optional `GeminiProvider` and `MockProvider`.
-- **Agent Runtime (`jothi/runtime/`)**:
-  - Explicit `TaskState` lifecycle (`IDLE` → `UNDERSTANDING` → `PLANNING` → `AWAITING_APPROVAL` → `EXECUTING` → `VERIFYING` → `COMPLETED`, plus `RETRYING`, `PAUSED`, `CANCELLED`, `FAILED`).
-  - SQLite-backed `TaskStateStore` for restart recovery of interrupted tasks.
-  - Structured JSON `TaskPlanner`, `VerificationEngine`, `CancellationManager`, `MetricsCollector`, and `AgentRuntime`.
-- **Safety & Observability (`jothi/safety/`)**:
-  - 4-level `PermissionManager` (`LEVEL_1_READ_ONLY` through `LEVEL_4_HIGH_IMPACT`, with Level 4 always requiring approval), guide-only mode, emergency stop, path boundaries, and restricted command validation.
-  - `ApprovalManager`, secret detection/redaction & prompt-injection sanitization (`redaction.py`), and redacted JSONL `AuditLogger`.
-- **Modular Tools Package (`jothi/tools/`)**:
-  - Replaced flat `jothi/tools.py` with typed `ToolSpec`, `ToolRegistry`, `ToolExecutor`, `desktop/`, `files/`, `browser/`, `system/`, and backward-compatible `jothi/tools/legacy.py`.
-- **Perception, Memory & Voice**:
-  - `jothi/perception/` (Windows UI window enumeration, optional OCR, capability-aware `ScreenPerception`).
-  - `jothi/memory/` (SQLite-backed preferences, facts, conversation history, app usage, secret blocking).
-  - `jothi/voice/` (provider-independent VAD, Faster-Whisper STT, Edge-TTS, barge-in `VoicePipeline`).
-- **Desktop UI Enhancements (`jothi/hud.py`, `run.py`, `jothi/agent.py`, `jothi/demo.py`)**:
-  - Extended HUD state palettes (`thinking`, `acting`, `verifying`, `speaking`, `error`), integrated Task Monitor with Cancel Task button, interactive `ApprovalDialog`, and Ollama Settings with model discovery.
-- **Documentation & Tests**:
-  - Architecture, roadmap, security, Ollama setup, and test report docs under `docs/`.
-  - 8 headless automated test suites (`41` passing tests) including Scenarios A–H.
+- **Intelligence Layer (`jothi/intelligence/`)**: Provider abstraction, local-first `OllamaProvider`, `ModelRouter` with explicit cloud consent, `ContextManager`, optional `GeminiProvider`, and `MockProvider`.
+- **Agent Runtime (`jothi/runtime/`)**: Explicit `TaskState` lifecycle, SQLite `TaskStateStore` restart recovery, structured JSON `TaskPlanner`, `VerificationEngine`, `CancellationManager`, `MetricsCollector`, and `AgentRuntime`.
+- **Safety & Observability (`jothi/safety/`)**: 4-level `PermissionManager` (Level 4 always requires approval), `ApprovalManager`, secret redaction & prompt-injection sanitization, and redacted JSONL `AuditLogger`.
+- **Modular Tools (`jothi/tools/`)**: Typed `ToolRegistry`, `ToolExecutor`, `desktop/`, `files/`, `browser/`, `system/`, and backward-compatible `legacy.py`.
+- **Perception, Memory & Voice**: Windows UI inspection & optional OCR (`jothi/perception/`), SQLite `MemoryManager` (`jothi/memory/`), and provider-independent VAD/STT/TTS `VoicePipeline` (`jothi/voice/`).
+- **Desktop UI Enhancements**: Extended HUD state palettes, integrated Task Monitor with Cancel button, interactive `ApprovalDialog`, and Ollama Settings with model discovery.
+- **Automated Tests & Documentation**: 8 headless test suites (41 passing tests including Scenarios A–H) and full docs under `docs/`.
 
 ### Fixed
-- Fixed `asyncio.TimeoutError` vs `OSError` exception catch ordering in `OllamaProvider.chat()` and `stream_chat()` so timeouts surface accurately as `ProviderTimeoutError`.
+- Fixed `asyncio.TimeoutError` vs `OSError` catch ordering in `OllamaProvider.chat()` and `stream_chat()` so timeouts accurately raise `ProviderTimeoutError`.
 
 ## [1.0.0] — Initial Release
 - PyQt6 obsidian-glass Dynamic Island HUD, Win32 click-through overlays, screen capture & coordinate mapping, mouse/keyboard controller, Gemini Live integration, offline demo mode, and `tests/test_core.py`.

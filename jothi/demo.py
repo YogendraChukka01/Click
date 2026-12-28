@@ -1,4 +1,4 @@
-"""Offline interactive Demo Mode for Jothi 2.0 (no API key required).
+"""Offline interactive Demo Mode for Tara (no API key required).
 
 Demonstrates the transparent click-through overlay, smooth animated AI cursor,
 ripple clicks, highlight boxes, pointer arrows, and floating annotations.
@@ -36,7 +36,7 @@ class DemoRunner(QObject):
         _rect: MonitorRect = self._get_rect()
 
         steps = [
-            (0, lambda: self._say("assistant", "Hi! I'm Jothi 2.0 — let's take a quick tour! Watch my cursor and live overlays on your screen.")),
+            (0, lambda: self._say("assistant", "Hi! I'm Tara — let's take a quick tour! Watch my cursor and live overlays on your screen.")),
             (300, lambda: self._cursor(220, 220, "Scanning screen...")),
             (
                 900,

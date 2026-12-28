@@ -1,6 +1,6 @@
-# Jothi 2.0 — Local Ollama Setup Guide
+# Tara — Local Ollama Setup Guide
 
-Jothi 2.0 uses **Ollama** as its primary local-first intelligence engine. No cloud API key is required for normal operation.
+**Tara** uses **Ollama** as its primary local-first intelligence engine. No cloud API key is required for normal operation.
 
 ---
 
@@ -13,7 +13,7 @@ Jothi 2.0 uses **Ollama** as its primary local-first intelligence engine. No clo
 ollama serve
 ```
 
-By default, Jothi connects to `127.0.0.1:11434` (or respects the `OLLAMA_HOST` environment variable and Settings overrides).
+By default, Tara connects to `127.0.0.1:11434` (or respects the `OLLAMA_HOST` environment variable and Settings overrides).
 
 ---
 
@@ -41,19 +41,19 @@ ollama list
 
 ## 3. Automatic Capability Detection
 
-Jothi queries Ollama's official REST endpoints directly via `aiohttp`:
+Tara queries Ollama's official REST endpoints directly via `aiohttp`:
 
 - `GET /api/version` — health check and server version
 - `GET /api/tags` — discover installed local models
 - `POST /api/show` — inspect `capabilities` (`completion`, `tools`, `vision`, `thinking`) and context length
 - `POST /api/chat` — streaming chat, tool calls, structured JSON planning, and base64 vision images
 
-Jothi never claims a model can see your screen or invoke tools if `/api/show` does not report that capability:
+Tara never claims a model can see your screen or invoke tools if `/api/show` does not report that capability:
 - Asking a text-only model to inspect a screenshot returns an explicit message explaining that the active model lacks vision support and recommending a vision-capable Ollama model.
 
 ---
 
-## 4. Configuring Jothi Settings
+## 4. Configuring Tara Settings
 
 Right-click the floating Dynamic Island orb → **Settings…**:
 
@@ -68,4 +68,4 @@ Right-click the floating Dynamic Island orb → **Settings…**:
 
 - **"Ollama is not reachable"**: Start `ollama serve` or launch the Ollama desktop app, then retry.
 - **"No models installed"**: Run `ollama pull qwen2.5:7b` and click **Discover** in Settings.
-- **Slow responses / timeouts**: Increase `ollama_timeout_sec` in `~/.jothi/config.json` or choose a smaller quantized model.
+- **Slow responses / timeouts**: Increase `ollama_timeout_sec` in `~/.tara/config.json` (or `~/.jothi/config.json` for legacy profiles) or choose a smaller quantized model.

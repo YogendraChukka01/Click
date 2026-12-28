@@ -1,4 +1,4 @@
-"""Transparent click-through Windows overlay for Jothi visual guidance.
+"""Transparent click-through Windows overlay for Tara visual guidance.
 
 Renders:
 - Smoothly interpolated AI cursor with label pill
@@ -421,3 +421,7 @@ class JothiOverlay(QWidget):
         fg.setAlphaF(alpha)
         painter.setPen(fg)
         painter.drawText(QRectF(x, y, w, h), Qt.AlignmentFlag.AlignCenter, text)
+
+
+# Primary Tara alias (preserves JothiOverlay for backward compatibility)
+TaraOverlay = JothiOverlay

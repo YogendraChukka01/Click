@@ -57,7 +57,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
 
             streamed: list[str] = []
             rec = await runtime.handle_user_input(
-                "Hello Jothi, how are you?",
+                "Hello Tara, how are you?",
                 stream_callback=lambda d: streamed.append(d),
             )
             self.assertEqual(rec.state, TaskState.COMPLETED)
@@ -69,18 +69,18 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
     async def test_scenario_b_desktop_file_plan_approval_and_verification(self) -> None:
         """Scenario B: Plan -> approval -> write file -> verify file exists."""
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "jothi_note.txt"
+            target = Path(tmp) / "tara_note.txt"
             plan_json = json.dumps(
                 {
                     "goal": "Create a note file",
-                    "summary": "Write jothi_note.txt and verify it",
+                    "summary": "Write tara_note.txt and verify it",
                     "requires_tools": True,
                     "steps": [
                         {
                             "step_id": "s1",
                             "description": "Write note file",
                             "tool_name": "write_file",
-                            "arguments": {"path": str(target), "content": "Hello from Jothi 2.0"},
+                            "arguments": {"path": str(target), "content": "Hello from Tara"},
                             "risk_level": 3,
                             "verification_criteria": f"file_exists:{target}",
                         }
@@ -90,7 +90,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
             mock = MockProvider(
                 responses=[
                     ChatResponse(model="mock-local", provider="mock", content=plan_json),
-                    ChatResponse(model="mock-local", provider="mock", content="Created and verified jothi_note.txt."),
+                    ChatResponse(model="mock-local", provider="mock", content="Created and verified tara_note.txt."),
                 ]
             )
             cfg = JothiConfig(provider="mock", allowed_directories=[tmp])
@@ -117,7 +117,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(rec.state, TaskState.COMPLETED)
             self.assertIn("write_file", approved_tools)
             self.assertTrue(target.exists())
-            self.assertEqual(target.read_text(encoding="utf-8"), "Hello from Jothi 2.0")
+            self.assertEqual(target.read_text(encoding="utf-8"), "Hello from Tara")
 
     async def test_scenario_c_screen_understanding_with_vision_model(self) -> None:
         """Scenario C: Vision-capable model inspects screenshot; non-vision refuses honestly."""
