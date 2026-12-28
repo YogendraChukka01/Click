@@ -38,8 +38,8 @@ A language model never directly controls `PyAutoGUI`, executes arbitrary shell c
 
 ## Secret Redaction & Prompt-Injection Defense
 
-- **Secret detection (`jothi/safety/redaction.py`)**: Detects API keys (`AIza...`, `sk-...`, `ghp_...`, `AKIA...`), bearer tokens, private key blocks, and key/value credentials.
-- **Audit log redaction**: `AuditLogger` (`~/.tara/audit.jsonl`, falling back to `~/.jothi/audit.jsonl` for legacy profiles) passes all arguments and summaries through `redact_dict()` and `redact_secrets()` before writing.
+- **Secret detection (`tara/safety/redaction.py`)**: Detects API keys (`AIza...`, `sk-...`, `ghp_...`, `AKIA...`), bearer tokens, private key blocks, and key/value credentials.
+- **Audit log redaction**: `AuditLogger` (`~/.tara/audit.jsonl`, falling back to `~/.tara/audit.jsonl` for legacy profiles) passes all arguments and summaries through `redact_dict()` and `redact_secrets()` before writing.
 - **Memory secret guard**: `MemoryManager.save_fact()` and `save_preference()` reject inputs containing detected secrets (`ValueError`).
 - **Untrusted content wrapping**: External webpage or file text is wrapped with `sanitize_untrusted_text()` (`[UNTRUSTED DATA FROM ...]`) and flagged if prompt-injection patterns are detected.
 

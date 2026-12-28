@@ -1,27 +1,27 @@
 # Tara — Local-First Personal AI Desktop Agent
 
-**Tara** (formerly Jothi, repository `Click`) is a **local-first, modular personal AI desktop assistant** powered primarily by **Ollama**, featuring a floating PyQt6 Dynamic Island HUD, transparent click-through screen overlays, voice I/O, desktop automation, guide-only mode, emergency stop, persistent local memory, and optional opt-in Gemini compatibility.
+**Tara** (formerly Tara, repository `Click`) is a **local-first, modular personal AI desktop assistant** powered primarily by **Ollama**, featuring a floating PyQt6 Dynamic Island HUD, transparent click-through screen overlays, voice I/O, desktop automation, guide-only mode, emergency stop, persistent local memory, and optional opt-in Gemini compatibility.
 
 ---
 
 ## Key Capabilities
 
-- **Local-First Intelligence (`jothi/intelligence/`)**: Runs on local **Ollama** models via REST (`/api/version`, `/api/tags`, `/api/show`, `/api/chat`) with automatic model discovery, honest capability detection (tools, vision, thinking), streaming, timeouts, and cancellation. Cloud fallback (Gemini) is disabled by default and requires explicit opt-in.
-- **Structured Agent Runtime (`jothi/runtime/`)**: Explicit task lifecycle (`IDLE` → `UNDERSTANDING` → `PLANNING` → `AWAITING_APPROVAL` → `EXECUTING` → `VERIFYING` → `COMPLETED`), SQLite task persistence for restart recovery, step verification, cancellation, and metrics.
-- **4-Level Safety & Permissions (`jothi/safety/`)**: All tools pass through `ToolExecutor` → `PermissionManager` → `ApprovalManager` → `AuditLogger`. Level 4 high-impact actions always require explicit user approval; secrets are redacted from audit logs and blocked from persistent memory.
-- **Modular Tools (`jothi/tools/`)**: Typed tool registry and executor covering desktop automation, bounded file operations, browser navigation, restricted commands, and code search, while preserving legacy `jothi.tools` exports.
-- **Persistent Local Memory (`jothi/memory/`)**: SQLite-backed preferences, saved facts, conversation history, working memory, and app usage tracking stored locally in `~/.tara` (with automatic non-destructive fallback to existing `~/.jothi` data).
-- **Provider-Independent Voice & Perception (`jothi/voice/`, `jothi/perception/`)**: Energy VAD with barge-in interruption, optional local Faster-Whisper STT & Edge-TTS, Windows UI window inspection, optional OCR, and capability-aware screen analysis.
-- **Desktop Interface (`jothi/hud.py`, `jothi/overlay.py`, `run.py`)**: Floating obsidian-glass Dynamic Island pill with extended agent states, expandable Chat & Task Monitor drawer, interactive `ApprovalDialog`, and Ollama Settings.
+- **Local-First Intelligence (`tara/intelligence/`)**: Runs on local **Ollama** models via REST (`/api/version`, `/api/tags`, `/api/show`, `/api/chat`) with automatic model discovery, honest capability detection (tools, vision, thinking), streaming, timeouts, and cancellation. Cloud fallback (Gemini) is disabled by default and requires explicit opt-in.
+- **Structured Agent Runtime (`tara/runtime/`)**: Explicit task lifecycle (`IDLE` → `UNDERSTANDING` → `PLANNING` → `AWAITING_APPROVAL` → `EXECUTING` → `VERIFYING` → `COMPLETED`), SQLite task persistence for restart recovery, step verification, cancellation, and metrics.
+- **4-Level Safety & Permissions (`tara/safety/`)**: All tools pass through `ToolExecutor` → `PermissionManager` → `ApprovalManager` → `AuditLogger`. Level 4 high-impact actions always require explicit user approval; secrets are redacted from audit logs and blocked from persistent memory.
+- **Modular Tools (`tara/tools/`)**: Typed tool registry and executor covering desktop automation, bounded file operations, browser navigation, restricted commands, and code search, while preserving legacy `tara.tools` exports.
+- **Persistent Local Memory (`tara/memory/`)**: SQLite-backed preferences, saved facts, conversation history, working memory, and app usage tracking stored locally in `~/.tara` (with automatic non-destructive fallback to existing `~/.tara` data).
+- **Provider-Independent Voice & Perception (`tara/voice/`, `tara/perception/`)**: Energy VAD with barge-in interruption, optional local Faster-Whisper STT & Edge-TTS, Windows UI window inspection, optional OCR, and capability-aware screen analysis.
+- **Desktop Interface (`tara/hud.py`, `tara/overlay.py`, `run.py`)**: Floating obsidian-glass Dynamic Island pill with extended agent states, expandable Chat & Task Monitor drawer, interactive `ApprovalDialog`, and Ollama Settings.
 
 ---
 
 ## Architecture Overview
 
-> **Backward Compatibility Note**: The internal Python package directory `jothi/` and existing class names (`JothiConfig`, `JothiAgent`, `JothiHUD`, `JothiOverlay`) are intentionally retained so existing imports and tests remain unbroken. Primary Tara aliases (`TaraConfig`, `TaraAgent`, `TaraHUD`, `TaraOverlay`) are also exported.
+> **Backward Compatibility Note**: The internal Python package directory `tara/` and existing class names (`TaraConfig`, `TaraAgent`, `TaraHUD`, `TaraOverlay`) are intentionally retained so existing imports and tests remain unbroken. Primary Tara aliases (`TaraConfig`, `TaraAgent`, `TaraHUD`, `TaraOverlay`) are also exported.
 
 ```text
-jothi/              # Internal package (retained for backward compatibility)
+tara/              # Internal package (retained for backward compatibility)
 ├── intelligence/   # Provider abstraction, OllamaProvider, ModelRouter, ContextManager
 ├── runtime/        # TaskState lifecycle, SQLite TaskStateStore, Planner, Verifier, Engine
 ├── safety/         # 4-level PermissionManager, ApprovalManager, Redaction, AuditLogger
@@ -29,12 +29,12 @@ jothi/              # Internal package (retained for backward compatibility)
 ├── perception/     # Windows UI inspection, optional OCR, ScreenPerception
 ├── memory/         # SQLite MemoryManager (preferences, facts, history, retrieval)
 ├── voice/          # VAD, STT (Faster-Whisper), TTS (Edge-TTS), barge-in VoicePipeline
-├── agent.py        # Unified TaraAgent / JothiAgent QObject bridge
+├── agent.py        # Unified TaraAgent / TaraAgent QObject bridge
 ├── hud.py          # Dynamic Island HUD, Task Monitor, ApprovalDialog, SettingsDialog
 ├── overlay.py      # Win32 click-through transparent visual overlays
 ├── controller.py   # Mouse/keyboard automation with takeover detection
 ├── screen.py       # Screen capture, frame diffing, 0..1000 coordinate mapping
-└── config.py       # Local-first persistent config (~/.tara/config.json, fallback ~/.jothi)
+└── config.py       # Local-first persistent config (~/.tara/config.json, fallback ~/.tara)
 ```
 
 ---
@@ -59,7 +59,7 @@ See `docs/development/ollama-setup.md` for full Ollama configuration details.
 ```powershell
 python run.py
 ```
-Or double-click `start_tara.bat` (`start_jothi.bat` is also preserved for backward compatibility).
+Or double-click `start_tara.bat` (`start_tara.bat` is also preserved for backward compatibility).
 
 ### Global Hotkeys & Controls
 - **Click orb**: Start / Stop session

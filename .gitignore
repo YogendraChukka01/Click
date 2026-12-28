@@ -19,7 +19,6 @@ env/
 *.sqlite3
 *.jsonl
 .tara/
-.jothi/
 
 # OS & IDE files
 .DS_Store

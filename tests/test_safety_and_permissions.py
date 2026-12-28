@@ -1,4 +1,4 @@
-"""Tests for Jothi 2.0 Safety Layer: permissions, approval, redaction, injection, audit."""
+"""Tests for Tara 2.0 Safety Layer: permissions, approval, redaction, injection, audit."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from jothi.safety.approval import ApprovalManager, ApprovalRequest, ApprovalResponse
-from jothi.safety.audit import AuditLogger
-from jothi.safety.permissions import PermissionDecision, PermissionLevel, PermissionManager
-from jothi.safety.redaction import (
+from tara.safety.approval import ApprovalManager, ApprovalRequest, ApprovalResponse
+from tara.safety.audit import AuditLogger
+from tara.safety.permissions import PermissionDecision, PermissionLevel, PermissionManager
+from tara.safety.redaction import (
     contains_sensitive_secret,
     redact_dict,
     redact_secrets,

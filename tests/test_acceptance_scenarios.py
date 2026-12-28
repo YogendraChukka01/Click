@@ -1,4 +1,4 @@
-"""End-to-end automated acceptance tests for Jothi 2.0 Scenarios A through H."""
+"""End-to-end automated acceptance tests for Tara 2.0 Scenarios A through H."""
 
 from __future__ import annotations
 
@@ -8,24 +8,24 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from jothi.config import JothiConfig
-from jothi.intelligence.base import ChatRequest, ChatResponse
-from jothi.intelligence.capabilities import ModelCapabilities
-from jothi.intelligence.manager import IntelligenceManager
-from jothi.intelligence.providers.mock import MockProvider
-from jothi.intelligence.providers.ollama import OllamaProvider
-from jothi.memory.manager import MemoryManager
-from jothi.perception.analyzer import ScreenPerception
-from jothi.runtime.engine import AgentRuntime
-from jothi.runtime.metrics import MetricsCollector
-from jothi.runtime.persistence import TaskStateStore
-from jothi.runtime.state import TaskState
-from jothi.runtime.verifier import VerificationEngine
-from jothi.safety.approval import ApprovalManager, ApprovalRequest, ApprovalResponse
-from jothi.safety.audit import AuditLogger
-from jothi.safety.permissions import PermissionManager
-from jothi.tools import create_default_registry
-from jothi.tools.executor import ToolExecutor
+from tara.config import TaraConfig
+from tara.intelligence.base import ChatRequest, ChatResponse
+from tara.intelligence.capabilities import ModelCapabilities
+from tara.intelligence.manager import IntelligenceManager
+from tara.intelligence.providers.mock import MockProvider
+from tara.intelligence.providers.ollama import OllamaProvider
+from tara.memory.manager import MemoryManager
+from tara.perception.analyzer import ScreenPerception
+from tara.runtime.engine import AgentRuntime
+from tara.runtime.metrics import MetricsCollector
+from tara.runtime.persistence import TaskStateStore
+from tara.runtime.state import TaskState
+from tara.runtime.verifier import VerificationEngine
+from tara.safety.approval import ApprovalManager, ApprovalRequest, ApprovalResponse
+from tara.safety.audit import AuditLogger
+from tara.safety.permissions import PermissionManager
+from tara.tools import create_default_registry
+from tara.tools.executor import ToolExecutor
 from tests.test_intelligence_and_ollama import FakeOllamaServer
 
 
@@ -47,7 +47,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
         server = FakeOllamaServer()
         base_url = await server.start()
         try:
-            cfg = JothiConfig(provider="ollama", ollama_base_url=base_url, ollama_model="qwen2.5:7b")
+            cfg = TaraConfig(provider="ollama", ollama_base_url=base_url, ollama_model="qwen2.5:7b")
             ollama = OllamaProvider(base_url=base_url)
             intel = IntelligenceManager(cfg, providers={"ollama": ollama})
             pm = PermissionManager(policy="balanced")
@@ -93,7 +93,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
                     ChatResponse(model="mock-local", provider="mock", content="Created and verified tara_note.txt."),
                 ]
             )
-            cfg = JothiConfig(provider="mock", allowed_directories=[tmp])
+            cfg = TaraConfig(provider="mock", allowed_directories=[tmp])
             intel = IntelligenceManager(cfg, providers={"mock": mock})
             pm = PermissionManager(policy="balanced", allowed_directories=[tmp])
 
@@ -127,7 +127,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
             capabilities=ModelCapabilities(vision=True),
             responses=[ChatResponse(model="llava:7b", provider="mock", content="Desktop shows VS Code.")],
         )
-        intel = IntelligenceManager(JothiConfig(provider="mock"), providers={"mock": vision_mock})
+        intel = IntelligenceManager(TaraConfig(provider="mock"), providers={"mock": vision_mock})
         desc, _ = await perception.describe_screen(intel)
         self.assertIn("VS Code", desc)
 
@@ -167,7 +167,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
                     ChatResponse(model="mock-local", provider="mock", content="Summary written and read."),
                 ]
             )
-            intel = IntelligenceManager(JothiConfig(provider="mock"), providers={"mock": mock})
+            intel = IntelligenceManager(TaraConfig(provider="mock"), providers={"mock": mock})
             pm = PermissionManager(policy="permissive", allowed_directories=[tmp])
             am = ApprovalManager(handler=lambda req: asyncio.sleep(0, ApprovalResponse(req.request_id, True)))
             executor = ToolExecutor(registry=create_default_registry(), permissions=pm, approvals=am)
@@ -193,7 +193,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
     async def test_scenario_e_stop_interruption_cancels_active_task(self) -> None:
         """Scenario E: User 'stop' command immediately cancels active tasks cleanly."""
         mock = MockProvider(responses=[ChatResponse(model="mock-local", provider="mock", content="ok")])
-        intel = IntelligenceManager(JothiConfig(provider="mock"), providers={"mock": mock})
+        intel = IntelligenceManager(TaraConfig(provider="mock"), providers={"mock": mock})
         executor = ToolExecutor(registry=create_default_registry(), permissions=PermissionManager())
         runtime = AgentRuntime(intelligence=intel, executor=executor)
 
@@ -217,7 +217,7 @@ class TestAcceptanceScenarios(unittest.IsolatedAsyncioTestCase):
 
     async def test_scenario_g_ollama_unavailable_clear_error_no_silent_cloud(self) -> None:
         """Scenario G: When Ollama is down and cloud fallback is off, fail cleanly with clear error."""
-        cfg = JothiConfig(
+        cfg = TaraConfig(
             provider="ollama",
             ollama_host="127.0.0.1",
             ollama_port=1,

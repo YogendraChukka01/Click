@@ -1,4 +1,4 @@
-"""Core automated tests for Jothi (safe to run headless)."""
+"""Core automated tests for Tara (safe to run headless)."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from jothi.config import JothiConfig
-from jothi.controller import DesktopController, normalize_key_name
-from jothi.screen import (
+from tara.config import TaraConfig
+from tara.controller import DesktopController, normalize_key_name
+from tara.screen import (
     MonitorRect,
     ScreenCapturer,
     annotate_crop_grid,
@@ -20,16 +20,16 @@ from jothi.screen import (
     norm_to_screen,
     screen_to_norm,
 )
-from jothi.tools import build_function_declarations, dispatch_tool
+from tara.tools import build_function_declarations, dispatch_tool
 
 
-class TestJothiCore(unittest.TestCase):
+class TestTaraCore(unittest.TestCase):
     def test_config_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "config.json"
-            cfg = JothiConfig(model="gemini-4-live", fps=2.0, voice_name="Kore", allow_control=False)
+            cfg = TaraConfig(model="gemini-4-live", fps=2.0, voice_name="Kore", allow_control=False)
             cfg.save(p)
-            loaded = JothiConfig.load(p)
+            loaded = TaraConfig.load(p)
             self.assertEqual(loaded.model, "gemini-4-live")
             self.assertEqual(loaded.fps, 2.0)
             self.assertEqual(loaded.voice_name, "Kore")
@@ -134,10 +134,10 @@ class TestJothiCore(unittest.TestCase):
         rect = MonitorRect(0, 0, 1920, 1080)
         ctrl = DesktopController(get_rect=lambda: rect, on_overlay_event=events.append, allow_control=True, action_delay_ms=0)
         with (
-            patch("jothi.controller.pyautogui.moveTo") as mock_move,
-            patch("jothi.controller.pyautogui.position", return_value=(960, 540)),
-            patch("jothi.controller.pyautogui.mouseDown") as mock_down,
-            patch("jothi.controller.pyautogui.mouseUp") as mock_up,
+            patch("tara.controller.pyautogui.moveTo") as mock_move,
+            patch("tara.controller.pyautogui.position", return_value=(960, 540)),
+            patch("tara.controller.pyautogui.mouseDown") as mock_down,
+            patch("tara.controller.pyautogui.mouseUp") as mock_up,
         ):
             res = ctrl.click(500, 500, button="left", clicks=2, label="Target")
         self.assertTrue(res["ok"])

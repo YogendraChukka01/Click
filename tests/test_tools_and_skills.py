@@ -1,4 +1,4 @@
-"""Tests for Jothi 2.0 Tool Registry, ToolExecutor, File/Developer/System tools, and legacy compat."""
+"""Tests for Tara 2.0 Tool Registry, ToolExecutor, File/Developer/System tools, and legacy compat."""
 
 from __future__ import annotations
 
@@ -6,12 +6,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from jothi.safety.approval import ApprovalManager, ApprovalRequest, ApprovalResponse
-from jothi.safety.audit import AuditLogger
-from jothi.safety.permissions import PermissionLevel, PermissionManager
-from jothi.tools import create_default_registry
-from jothi.tools.executor import ToolExecutor
-from jothi.tools.legacy import SYSTEM_PROMPT, dispatch_tool
+from tara.safety.approval import ApprovalManager, ApprovalRequest, ApprovalResponse
+from tara.safety.audit import AuditLogger
+from tara.safety.permissions import PermissionLevel, PermissionManager
+from tara.tools import create_default_registry
+from tara.tools.executor import ToolExecutor
+from tara.tools.legacy import SYSTEM_PROMPT, dispatch_tool
 
 
 class TestToolsAndExecutor(unittest.IsolatedAsyncioTestCase):
@@ -33,17 +33,17 @@ class TestToolsAndExecutor(unittest.IsolatedAsyncioTestCase):
             target = Path(tmp) / "hello.txt"
 
             # Write (Level 3 -> requires approval in balanced mode)
-            w_res = await executor.execute("write_file", {"path": str(target), "content": "Jothi 2.0 works!"})
+            w_res = await executor.execute("write_file", {"path": str(target), "content": "Tara 2.0 works!"})
             self.assertTrue(w_res.ok, w_res.error)
             self.assertIn("write_file", approvals_seen)
 
             # Read (Level 1 -> auto-allowed)
             r_res = await executor.execute("read_file", {"path": str(target)})
             self.assertTrue(r_res.ok, r_res.error)
-            self.assertIn("Jothi 2.0 works!", r_res.data["content"])
+            self.assertIn("Tara 2.0 works!", r_res.data["content"])
 
             # Search code (Level 1 -> auto-allowed)
-            s_res = await executor.execute("search_code", {"directory": tmp, "query": "Jothi 2.0"})
+            s_res = await executor.execute("search_code", {"directory": tmp, "query": "Tara 2.0"})
             self.assertTrue(s_res.ok, s_res.error)
             self.assertGreaterEqual(s_res.data["count"], 1)
 

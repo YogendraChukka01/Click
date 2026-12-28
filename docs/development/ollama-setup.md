@@ -68,4 +68,4 @@ Right-click the floating Dynamic Island orb → **Settings…**:
 
 - **"Ollama is not reachable"**: Start `ollama serve` or launch the Ollama desktop app, then retry.
 - **"No models installed"**: Run `ollama pull qwen2.5:7b` and click **Discover** in Settings.
-- **Slow responses / timeouts**: Increase `ollama_timeout_sec` in `~/.tara/config.json` (or `~/.jothi/config.json` for legacy profiles) or choose a smaller quantized model.
+- **Slow responses / timeouts**: Increase `ollama_timeout_sec` in `~/.tara/config.json` (or `~/.tara/config.json` for legacy profiles) or choose a smaller quantized model.

@@ -16,11 +16,11 @@ from pynput import keyboard
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
-from jothi.agent import JothiAgent
-from jothi.config import JothiConfig
-from jothi.demo import DemoRunner
-from jothi.hud import ApprovalDialog, JothiHUD, SettingsDialog
-from jothi.overlay import JothiOverlay
+from tara.agent import TaraAgent
+from tara.config import TaraConfig
+from tara.demo import DemoRunner
+from tara.hud import ApprovalDialog, TaraHUD, SettingsDialog
+from tara.overlay import TaraOverlay
 
 
 class HotkeyBridge(QObject):
@@ -48,16 +48,16 @@ def main() -> int:
     app.setApplicationName("Tara")
     app.setQuitOnLastWindowClosed(False)
 
-    config = JothiConfig.load()
-    agent = JothiAgent(config)
+    config = TaraConfig.load()
+    agent = TaraAgent(config)
 
     screen_geo = app.primaryScreen().geometry()
 
-    overlay = JothiOverlay(screen_geo.left(), screen_geo.top(), screen_geo.width(), screen_geo.height())
+    overlay = TaraOverlay(screen_geo.left(), screen_geo.top(), screen_geo.width(), screen_geo.height())
     overlay.overlay_enabled = config.overlay_enabled
     overlay.show()
 
-    hud = JothiHUD(config)
+    hud = TaraHUD(config)
     hud.snap_to_top_center()
     hud.show()
     hud.raise_()

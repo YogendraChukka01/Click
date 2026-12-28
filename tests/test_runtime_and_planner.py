@@ -1,4 +1,4 @@
-"""Tests for Jothi 2.0 Agent Runtime: state lifecycle, persistence, planner, verifier, metrics."""
+"""Tests for Tara 2.0 Agent Runtime: state lifecycle, persistence, planner, verifier, metrics."""
 
 from __future__ import annotations
 
@@ -6,18 +6,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from jothi.config import JothiConfig
-from jothi.intelligence.base import ChatResponse
-from jothi.intelligence.manager import IntelligenceManager
-from jothi.intelligence.providers.mock import MockProvider
-from jothi.runtime.cancellation import CancellationManager
-from jothi.runtime.metrics import MetricsCollector
-from jothi.runtime.persistence import TaskStateStore
-from jothi.runtime.planner import TaskPlanner
-from jothi.runtime.state import InvalidStateTransitionError, PlanStep, TaskPlan, TaskRecord, TaskState
-from jothi.runtime.verifier import VerificationEngine, VerificationStatus
-from jothi.tools import create_default_registry
-from jothi.tools.schemas import ToolResult
+from tara.config import TaraConfig
+from tara.intelligence.base import ChatResponse
+from tara.intelligence.manager import IntelligenceManager
+from tara.intelligence.providers.mock import MockProvider
+from tara.runtime.cancellation import CancellationManager
+from tara.runtime.metrics import MetricsCollector
+from tara.runtime.persistence import TaskStateStore
+from tara.runtime.planner import TaskPlanner
+from tara.runtime.state import InvalidStateTransitionError, PlanStep, TaskPlan, TaskRecord, TaskState
+from tara.runtime.verifier import VerificationEngine, VerificationStatus
+from tara.tools import create_default_registry
+from tara.tools.schemas import ToolResult
 
 
 class TestRuntimeAndPlanner(unittest.IsolatedAsyncioTestCase):
@@ -69,7 +69,7 @@ class TestRuntimeAndPlanner(unittest.IsolatedAsyncioTestCase):
             '"risk_level": 3, "verification_criteria": "file_exists:notes.txt"}]}'
         )
         mock = MockProvider(responses=[ChatResponse(model="mock-local", provider="mock", content=plan_json)])
-        cfg = JothiConfig(provider="mock")
+        cfg = TaraConfig(provider="mock")
         intel = IntelligenceManager(cfg, providers={"mock": mock})
         registry = create_default_registry()
         planner = TaskPlanner(intelligence=intel, registry=registry)

@@ -1,4 +1,4 @@
-"""Tests for Jothi 2.0 Intelligence Layer: OllamaProvider, ModelRouter, ContextManager."""
+"""Tests for Tara 2.0 Intelligence Layer: OllamaProvider, ModelRouter, ContextManager."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import unittest
 
 from aiohttp import web
 
-from jothi.config import JothiConfig
-from jothi.intelligence.base import (
+from tara.config import TaraConfig
+from tara.intelligence.base import (
     CapabilityUnsupportedError,
     ChatRequest,
     ChatResponse,
@@ -19,11 +19,11 @@ from jothi.intelligence.base import (
     ProviderUnavailableError,
     ToolDefinition,
 )
-from jothi.intelligence.capabilities import ModelCapabilities
-from jothi.intelligence.context import ContextManager
-from jothi.intelligence.providers.mock import MockProvider
-from jothi.intelligence.providers.ollama import OllamaProvider
-from jothi.intelligence.router import ModelRouter
+from tara.intelligence.capabilities import ModelCapabilities
+from tara.intelligence.context import ContextManager
+from tara.intelligence.providers.mock import MockProvider
+from tara.intelligence.providers.ollama import OllamaProvider
+from tara.intelligence.router import ModelRouter
 
 
 class FakeOllamaServer:
@@ -234,7 +234,7 @@ class TestOllamaProvider(unittest.IsolatedAsyncioTestCase):
 
 class TestModelRouterAndContext(unittest.IsolatedAsyncioTestCase):
     async def test_router_never_silently_falls_back_to_cloud(self) -> None:
-        cfg = JothiConfig(
+        cfg = TaraConfig(
             provider="ollama",
             fallback_provider="gemini",
             allow_cloud_fallback=False,
@@ -249,7 +249,7 @@ class TestModelRouterAndContext(unittest.IsolatedAsyncioTestCase):
             await router.route()
 
     async def test_router_blocks_cloud_screen_upload_without_consent(self) -> None:
-        cfg = JothiConfig(
+        cfg = TaraConfig(
             provider="ollama",
             fallback_provider="gemini",
             allow_cloud_fallback=True,

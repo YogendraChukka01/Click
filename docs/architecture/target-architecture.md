@@ -1,4 +1,4 @@
-# Jothi 2.0 — Target Architecture
+# Tara 2.0 — Target Architecture
 
 ## 1. Architectural Principles
 
@@ -6,14 +6,14 @@
 - **Layered Separation:** UI, Intelligence, Agent Runtime, Tooling, Safety, Perception, Memory, and Voice are independently testable packages with clear interfaces.
 - **Controlled Execution:** No model can directly invoke `pyautogui`, filesystem writes, or shell commands. Every tool call passes through `ToolExecutor` -> `PermissionManager` -> `ApprovalManager` -> `AuditLogger`.
 - **Honest Capability Reporting:** Model capabilities (`completion`, `streaming`, `tools`, `vision`, `structured_output`, `thinking`) are queried dynamically via Ollama `/api/show` and respected at runtime.
-- **Preservation of Jothi 1.0 Strengths:** Existing PyQt6 Dynamic Island HUD, Win32 click-through overlay, `ScreenCapturer`, `DesktopController`, `AudioIO`, `DemoRunner`, and `jothi.tools` legacy exports remain functional.
+- **Preservation of Tara 1.0 Strengths:** Existing PyQt6 Dynamic Island HUD, Win32 click-through overlay, `ScreenCapturer`, `DesktopController`, `AudioIO`, `DemoRunner`, and `tara.tools` legacy exports remain functional.
 
 ## 2. Package Layout
 
 ```text
-jothi/
+tara/
 ├── config.py                  # Extended local-first config, env resolution, redacted export
-├── agent.py                   # Unified JothiAgent (Ollama AgentRuntime default + optional Gemini Live)
+├── agent.py                   # Unified TaraAgent (Ollama AgentRuntime default + optional Gemini Live)
 ├── hud.py                     # Dynamic Island HUD, Task Monitor, Approval Dialog, Settings
 ├── overlay.py                 # Transparent click-through desktop overlay
 ├── demo.py                    # Offline visual walkthrough
@@ -48,7 +48,7 @@ jothi/
 │   └── redaction.py           # Secret detection & redaction helpers
 │
 ├── tools/                     # Phase 3: Modular tool registry & skills
-│   ├── __init__.py            # Re-exports legacy jothi.tools API + ToolRegistry/ToolExecutor
+│   ├── __init__.py            # Re-exports legacy tara.tools API + ToolRegistry/ToolExecutor
 │   ├── legacy.py              # Backward-compatible Gemini Live declarations & dispatcher
 │   ├── schemas.py             # ToolSpec, ToolParam, ToolResult, ToolError, JSON schema export
 │   ├── registry.py            # ToolRegistry & default skill registration

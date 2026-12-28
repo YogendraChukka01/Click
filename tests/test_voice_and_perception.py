@@ -1,20 +1,20 @@
-"""Tests for Jothi 2.0 Voice Engine (VAD, pipeline, barge-in) and Screen Perception."""
+"""Tests for Tara 2.0 Voice Engine (VAD, pipeline, barge-in) and Screen Perception."""
 
 from __future__ import annotations
 
 import struct
 import unittest
 
-from jothi.config import JothiConfig
-from jothi.intelligence.base import ChatResponse
-from jothi.intelligence.capabilities import ModelCapabilities
-from jothi.intelligence.manager import IntelligenceManager
-from jothi.intelligence.providers.mock import MockProvider
-from jothi.perception.analyzer import ScreenPerception
-from jothi.voice.pipeline import VoicePipeline
-from jothi.voice.stt import STTBackend, TranscriptionResult
-from jothi.voice.tts import SynthesisResult, TTSBackend
-from jothi.voice.vad import VoiceActivityDetector
+from tara.config import TaraConfig
+from tara.intelligence.base import ChatResponse
+from tara.intelligence.capabilities import ModelCapabilities
+from tara.intelligence.manager import IntelligenceManager
+from tara.intelligence.providers.mock import MockProvider
+from tara.perception.analyzer import ScreenPerception
+from tara.voice.pipeline import VoicePipeline
+from tara.voice.stt import STTBackend, TranscriptionResult
+from tara.voice.tts import SynthesisResult, TTSBackend
+from tara.voice.vad import VoiceActivityDetector
 
 
 def _make_pcm(amplitude: int, samples: int = 320) -> bytes:
@@ -95,7 +95,7 @@ class TestVoiceAndPerception(unittest.IsolatedAsyncioTestCase):
             models=["qwen2.5:7b"],
             capabilities=ModelCapabilities(vision=False, tools=True),
         )
-        intel_no_vis = IntelligenceManager(JothiConfig(provider="mock"), providers={"mock": non_vision})
+        intel_no_vis = IntelligenceManager(TaraConfig(provider="mock"), providers={"mock": non_vision})
         desc_no_vis, _ = await perception.describe_screen(intel_no_vis)
         self.assertIn("vision", desc_no_vis.lower())
 
@@ -105,7 +105,7 @@ class TestVoiceAndPerception(unittest.IsolatedAsyncioTestCase):
             capabilities=ModelCapabilities(vision=True, tools=False),
             responses=[ChatResponse(model="llava:7b", provider="mock", content="I see a code editor open.")],
         )
-        intel_vis = IntelligenceManager(JothiConfig(provider="mock"), providers={"mock": vision})
+        intel_vis = IntelligenceManager(TaraConfig(provider="mock"), providers={"mock": vision})
         desc_vis, _ = await perception.describe_screen(intel_vis)
         self.assertIn("code editor", desc_vis)
 

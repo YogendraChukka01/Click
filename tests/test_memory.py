@@ -1,4 +1,4 @@
-"""Tests for Jothi 2.0 Persistent Memory Layer (SQLite, CRUD, retrieval, secret blocking)."""
+"""Tests for Tara 2.0 Persistent Memory Layer (SQLite, CRUD, retrieval, secret blocking)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from jothi.memory.manager import MemoryManager
+from tara.memory.manager import MemoryManager
 
 
 class TestMemoryManager(unittest.TestCase):
