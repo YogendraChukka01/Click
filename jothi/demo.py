@@ -1,4 +1,4 @@
-"""Offline interactive Demo Mode for Jothi (no API key required).
+"""Offline interactive Demo Mode for Jothi 2.0 (no API key required).
 
 Demonstrates the transparent click-through overlay, smooth animated AI cursor,
 ripple clicks, highlight boxes, pointer arrows, and floating annotations.
@@ -33,16 +33,16 @@ class DemoRunner(QObject):
         if self._running:
             return
         self._running = True
-        rect: MonitorRect = self._get_rect()
+        _rect: MonitorRect = self._get_rect()
 
         steps = [
-            (0, lambda: self._say("assistant", "Hi! I'm Jothi — let's take a quick tour! Watch my cursor and the live overlays on your screen.")),
+            (0, lambda: self._say("assistant", "Hi! I'm Jothi 2.0 — let's take a quick tour! Watch my cursor and live overlays on your screen.")),
             (300, lambda: self._cursor(220, 220, "Scanning screen...")),
             (
                 900,
                 lambda: (
                     self._highlight(180, 160, 260, 140, "Detected Window Area", "#38bdf8", 4.0),
-                    self._say("assistant", "I can highlight regions on your screen in real time."),
+                    self._say("assistant", "I can highlight regions on your screen in real time — even in Guide-only mode."),
                 ),
             ),
             (
@@ -62,8 +62,8 @@ class DemoRunner(QObject):
             (
                 3900,
                 lambda: (
-                    self._annotation(520, 490, "Press ESC anytime to take back control!", 4.0),
-                    self._say("assistant", "Add your Gemini API key in Settings to go live with voice & full desktop control."),
+                    self._annotation(520, 490, "Press ESC anytime to pause & take back control!", 4.0),
+                    self._say("assistant", "Select an installed local Ollama model in Settings (no cloud API key required) to start working together!"),
                 ),
             ),
             (

@@ -1,3 +1,3 @@
-"""Jothi — Real-time voice, text, and live-video computer-use desktop agent."""
+"""Jothi 2.0 — Local-first personal AI desktop agent."""
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"

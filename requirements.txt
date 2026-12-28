@@ -1,4 +1,5 @@
-google-genai>=3.2.0
+# Core Jothi 2.0 dependencies (local-first Ollama runtime)
+aiohttp>=3.10.0
 PyQt6>=6.7.0
 mss>=9.0.1
 Pillow>=10.4.0
@@ -8,3 +9,13 @@ pyautogui>=0.9.54
 pyperclip>=1.9.0
 pynput>=1.7.7
 pywin32>=306
+
+# Optional local voice engine backends
+faster-whisper>=1.0.0
+edge-tts>=6.1.0
+
+# Optional cloud compatibility (explicit opt-in only)
+google-genai>=3.2.0
+
+# Optional local OCR (requires Tesseract binary on PATH)
+# pytesseract>=0.3.10

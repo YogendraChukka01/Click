@@ -1,10 +1,10 @@
-"""Jothi — Desktop entry point.
+"""Jothi 2.0 — Desktop entry point.
 
 Launches:
 - Transparent click-through screen overlay (AI cursor, highlights, arrows, annotations)
-- Floating glassmorphic HUD control dock
-- Global keyboard hotkeys (Ctrl+Shift+Space toggle Live, ESC pause/takeover)
-- Gemini Live API (`gemini-4-live`) real-time video + voice + text computer-use agent
+- Floating obsidian-glass Dynamic Island HUD with Task Monitor & Approval Dialog
+- Global keyboard hotkeys (Ctrl+Shift+Space toggle Live, ESC emergency stop/takeover)
+- Local-first Ollama AgentRuntime (with optional Gemini Live compatibility)
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import QApplication
 from jothi.agent import JothiAgent
 from jothi.config import JothiConfig
 from jothi.demo import DemoRunner
-from jothi.hud import SettingsDialog, JothiHUD
+from jothi.hud import ApprovalDialog, JothiHUD, SettingsDialog
 from jothi.overlay import JothiOverlay
 
 
@@ -50,7 +50,6 @@ def main() -> int:
 
     config = JothiConfig.load()
     agent = JothiAgent(config)
-    rect = agent.capturer.get_monitor_rect()
 
     screen_geo = app.primaryScreen().geometry()
 
@@ -59,7 +58,6 @@ def main() -> int:
     overlay.show()
 
     hud = JothiHUD(config)
-    # Anchor Dynamic Island at top-center in logical screen coordinates (DPI-safe)
     hud.snap_to_top_center()
     hud.show()
     hud.raise_()
@@ -72,12 +70,13 @@ def main() -> int:
     agent.transcript_received.connect(hud.append_transcript)
     agent.action_logged.connect(hud.append_action)
     agent.stats_updated.connect(hud.set_stats)
+    agent.task_updated.connect(hud.update_task)
     agent.mic_level.connect(lambda lv: hud.orb.set_level(lv))
     agent.speaker_level.connect(lambda lv: hud.orb.set_level(lv) if lv > 0.02 else None)
 
     def on_status(state: str, detail: str) -> None:
         hud.set_status(state, detail)
-        overlay.live_active = state in ("live", "paused")
+        overlay.live_active = state in ("live", "paused", "thinking", "acting", "verifying", "speaking")
         overlay.paused = state == "paused"
         overlay.update()
 
@@ -86,8 +85,19 @@ def main() -> int:
         hud.open_drawer(force=True)
         hud.append_transcript("system", f"⚠ {msg}")
 
+    def on_approval_requested(payload: dict) -> None:
+        hud.open_drawer(force=True)
+        dlg = ApprovalDialog(payload, parent=hud)
+        approved = dlg.exec() == ApprovalDialog.DialogCode.Accepted
+        agent.resolve_approval(
+            str(payload.get("request_id", "")),
+            approved=approved,
+            note="Approved in desktop dialog" if approved else "Denied in desktop dialog",
+        )
+
     agent.status_changed.connect(on_status)
     agent.error_occurred.connect(on_error)
+    agent.approval_requested.connect(on_approval_requested)
 
     # Wire demo -> UI/overlay
     demo.overlay_event.connect(overlay.handle_event)
@@ -117,8 +127,8 @@ def main() -> int:
             demo.stop()
             return
         if agent.is_running and not agent.is_paused:
-            agent.set_paused(True)
-            hud.append_transcript("system", "ESC pressed — paused for manual takeover.")
+            agent.emergency_stop()
+            hud.append_transcript("system", "ESC pressed — emergency stop triggered; you have full control.")
 
     def open_settings() -> None:
         dlg = SettingsDialog(config, parent=hud)
@@ -128,22 +138,20 @@ def main() -> int:
             new_rect = agent.capturer.get_monitor_rect()
             overlay.set_monitor_geometry(new_rect.left, new_rect.top, new_rect.width, new_rect.height)
             overlay.update()
-            hud.append_transcript("system", "Settings saved.")
+            hud.append_transcript("system", f"Settings saved (provider={config.provider}).")
 
     def start_demo() -> None:
         if agent.is_running:
             agent.stop()
-        hud.open_drawer()
+        hud.open_drawer(force=True)
         on_status("live", "Demo Mode — live overlay preview")
         demo.start()
 
     def handle_text(text: str) -> None:
-        hud.open_drawer()
+        hud.open_drawer(force=True)
         if not agent.is_running:
-            agent.send_text(text)
             agent.start()
-        else:
-            agent.send_text(text)
+        agent.send_text(text)
 
     def quit_app() -> None:
         demo.stop()
@@ -163,6 +171,7 @@ def main() -> int:
     hud.text_submitted.connect(handle_text)
     hud.settings_requested.connect(open_settings)
     hud.demo_requested.connect(start_demo)
+    hud.cancel_task_requested.connect(agent.cancel_active_task)
     hud.quit_requested.connect(quit_app)
 
     # Global hotkeys
@@ -178,7 +187,10 @@ def main() -> int:
     )
     hotkeys.start()
 
-    hud.append_transcript("system", "Hi, I'm Jothi! I'm here to help — click 'Demo' for a quick tour, or 'Go Live' whenever you're ready to chat.")
+    hud.append_transcript(
+        "system",
+        f"Hi, I'm Jothi 2.0 (provider: {config.provider}). Click the orb to start or right-click for Chat, Demo, and Settings.",
+    )
     return app.exec()
 
 

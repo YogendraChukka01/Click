@@ -1,68 +1,100 @@
-# Jothi — Real-Time AI Computer-Use Desktop Agent
+# Jothi 2.0 (Click) — Local-First Personal AI Desktop Agent
 
-A friendly, personalized Windows desktop assistant (**Jothi**), powered by the **Gemini Live API** (`gemini-4-live` over `v1beta`).
+Jothi 2.0 evolves the original real-time voice-and-screen desktop assistant into a **local-first, modular personal AI desktop agent** powered primarily by **Ollama**, while preserving the PyQt6 Dynamic Island HUD, transparent click-through screen overlays, voice I/O, desktop automation, guide-only mode, emergency stop, and optional Gemini compatibility.
 
-Jothi watches a continuous live video feed of your screen, listens to your microphone (or typed messages), speaks back warmly with ultra-low latency, controls your mouse and keyboard, and renders transparent click-through overlays (AI cursor, click ripples, highlight boxes, arrows, and floating callout notes) directly on your desktop.
+---
 
-## Features
+## Key Capabilities
 
-- **Continuous Live Video + Frame Diffing**: Streams your desktop to Gemini Live (`gemini-4-live`) via `mss` + JPEG compression, skipping unchanged frames to save bandwidth.
-- **Full-Duplex Voice + Seamless Text**: Speak naturally (16 kHz PCM16 mic → 24 kHz PCM16 speaker) with barge-in interruption handling, or type instructions anytime in the floating HUD.
-- **Proactive Video**: Optionally lets the AI respond when meaningful changes happen on screen.
-- **Real-Time Visual Overlays**: Transparent, click-through Win32/PyQt6 overlay rendering:
-  - Smooth animated AI cursor with label
-  - Click ripple rings
-  - Glowing highlight boxes with captions
-  - Animated pointer arrows
-  - Floating annotation callouts & action toasts
-  - Subtle screen-edge glow while Live is active
-- **Human-in-the-Loop Control**:
-  - Global hotkey `Ctrl+Shift+Space` to start/stop Live
-  - Global hotkey `ESC` to immediately pause and take back control
-  - Automatic mouse-takeover detection
-  - **Guide-only mode** (`Act` ↔ `Guide` button) to get on-screen highlights & arrows without letting the AI click
-- **Offline Demo Mode**: Click **Demo** in the HUD to preview the animated AI cursor, highlights, arrows, and annotations immediately — no API key required.
+- **Local-First Intelligence (`jothi/intelligence/`)**: Runs on local **Ollama** models via REST (`/api/version`, `/api/tags`, `/api/show`, `/api/chat`) with automatic model discovery, honest capability detection (tools, vision, thinking), streaming, timeouts, and cancellation. Cloud fallback (Gemini) is disabled by default and requires explicit opt-in.
+- **Structured Agent Runtime (`jothi/runtime/`)**: Explicit task lifecycle (`IDLE` → `UNDERSTANDING` → `PLANNING` → `AWAITING_APPROVAL` → `EXECUTING` → `VERIFYING` → `COMPLETED`), SQLite task persistence for restart recovery, step verification, cancellation, and metrics.
+- **4-Level Safety & Permissions (`jothi/safety/`)**: All tools pass through `ToolExecutor` → `PermissionManager` → `ApprovalManager` → `AuditLogger`. Level 4 high-impact actions always require explicit user approval; secrets are redacted from audit logs and blocked from persistent memory.
+- **Modular Tools (`jothi/tools/`)**: Typed tool registry and executor covering desktop automation, bounded file operations, browser navigation, restricted commands, and code search, while preserving legacy `jothi.tools` exports.
+- **Persistent Local Memory (`jothi/memory/`)**: SQLite-backed preferences, saved facts, conversation history, working memory, and app usage tracking.
+- **Provider-Independent Voice & Perception (`jothi/voice/`, `jothi/perception/`)**: Energy VAD with barge-in interruption, optional local Faster-Whisper STT & Edge-TTS, Windows UI window inspection, optional OCR, and capability-aware screen analysis.
+- **Desktop Interface (`jothi/hud.py`, `jothi/overlay.py`, `run.py`)**: Floating obsidian-glass Dynamic Island pill with extended agent states, expandable Chat & Task Monitor drawer, interactive `ApprovalDialog`, and Ollama Settings.
 
-## Quick Start
+---
 
-1. **Install dependencies:**
-   ```powershell
-   python -m pip install -r requirements.txt
-   ```
+## Architecture Overview
 
-2. **Set your Gemini API key** (or enter it in the in-app **Settings ⚙** modal):
-   ```powershell
-   $env:GEMINI_API_KEY="your-api-key-here"
-   ```
+```text
+jothi/
+├── intelligence/   # Provider abstraction, OllamaProvider, ModelRouter, ContextManager
+├── runtime/        # TaskState lifecycle, SQLite TaskStateStore, Planner, Verifier, Engine
+├── safety/         # 4-level PermissionManager, ApprovalManager, Redaction, AuditLogger
+├── tools/          # ToolRegistry, ToolExecutor, desktop/, files/, browser/, system/, legacy
+├── perception/     # Windows UI inspection, optional OCR, ScreenPerception
+├── memory/         # SQLite MemoryManager (preferences, facts, history, retrieval)
+├── voice/          # VAD, STT (Faster-Whisper), TTS (Edge-TTS), barge-in VoicePipeline
+├── agent.py        # Unified Jothi 2.0 QObject bridge (local Ollama + optional Gemini Live)
+├── hud.py          # Dynamic Island HUD, Task Monitor, ApprovalDialog, SettingsDialog
+├── overlay.py      # Win32 click-through transparent visual overlays
+├── controller.py   # Mouse/keyboard automation with takeover detection
+├── screen.py       # Screen capture, frame diffing, 0..1000 coordinate mapping
+└── config.py       # Local-first persistent config (~/.jothi/config.json)
+```
 
-3. **Run Jothi:**
-   ```powershell
-   python run.py
-   ```
+---
 
-4. Click **Demo** to test the live overlay immediately, or **Go Live** (or press `Ctrl+Shift+Space`) to start controlling your desktop with voice + text + vision.
+## Quick Start (Windows)
 
-## Hotkeys
+### 1. Install Dependencies
+```powershell
+pip install -r requirements.txt
+```
 
-| Hotkey | Action |
-| :--- | :--- |
-| `Ctrl+Shift+Space` | Start / Stop Live session |
-| `ESC` | Emergency pause / take back manual control |
+### 2. Start Local Ollama
+```powershell
+ollama serve
+ollama pull qwen2.5:7b
+# Optional for screen vision:
+ollama pull llava:7b
+```
+See `docs/development/ollama-setup.md` for full Ollama configuration details.
 
-## Architecture
+### 3. Launch Jothi 2.0
+```powershell
+python run.py
+```
 
-- [run.py](run.py) — High-DPI Windows entry point, global hotkey bridge, signal wiring
-- [jothi/agent.py](jothi/agent.py) — Background `asyncio` Gemini Live API (`gemini-4-live`, `v1beta`) session manager
-- [jothi/screen.py](jothi/screen.py) — Fast `mss` screen capture, frame diffing, JPEG encoding, `0..1000` coordinate mapping
-- [jothi/audio.py](jothi/audio.py) — Full-duplex `sounddevice` mic (16 kHz) & interruptible speaker (24 kHz)
-- [jothi/controller.py](jothi/controller.py) — Safe mouse/keyboard automation (`pyautogui` + Unicode clipboard typing) with pause & takeover guard
-- [jothi/tools.py](jothi/tools.py) — `NON_BLOCKING` Gemini Live function declarations & dispatcher
-- [jothi/overlay.py](jothi/overlay.py) — Win32 click-through transparent PyQt6 overlay canvas
-- [jothi/hud.py](jothi/hud.py) — Floating dark-glass control dock & Settings dialog
-- [jothi/demo.py](jothi/demo.py) — Offline interactive overlay walkthrough
+### Global Hotkeys & Controls
+- **Click orb**: Start / Stop session
+- **Right-click orb**: Chat & Task Monitor, Guide-only Mode, Mic toggle, Demo Mode, Settings, Quit
+- **`Ctrl+Shift+Space`**: Toggle Live session
+- **`ESC`**: Emergency stop — immediately halts active tasks/tools and returns full control
+
+---
 
 ## Running Tests
 
+Run the 8 headless Jothi 2.0 automated test suites (no GUI or cloud key required):
+
 ```powershell
-python -m unittest discover -s tests -v
+python -m unittest -v `
+  tests/test_config_and_secrets.py `
+  tests/test_intelligence_and_ollama.py `
+  tests/test_safety_and_permissions.py `
+  tests/test_runtime_and_planner.py `
+  tests/test_tools_and_skills.py `
+  tests/test_memory.py `
+  tests/test_voice_and_perception.py `
+  tests/test_acceptance_scenarios.py
 ```
+
+Run the legacy GUI/imaging test suite (requires `Pillow` and desktop dependencies from `requirements.txt`):
+```powershell
+python -m unittest -v tests/test_core.py
+```
+
+---
+
+## Documentation
+
+- `docs/architecture/current-state.md` — Phase 0 repository audit & baseline
+- `docs/architecture/target-architecture.md` — Jothi 2.0 layered architecture
+- `docs/implementation/roadmap.md` — Incremental milestone plan & acceptance criteria
+- `docs/security/permissions-and-safety.md` — 4-level permission hierarchy, redaction, and privacy guarantees
+- `docs/development/ollama-setup.md` — Local Ollama setup and capability detection
+- `docs/testing/test-report.md` — Verified test results and environment notes
+- `CHANGELOG.md` — Release history

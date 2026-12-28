@@ -1,19 +1,21 @@
-"""Ultra-minimal Dynamic Island HUD and Settings dialog for Jothi.
+"""Ultra-minimal Dynamic Island HUD, Task Monitor, Approval Dialog, and Settings for Jothi 2.0.
 
-Displays only:
-- The animated live interaction icon (click to Go Live / Stop)
-- A smooth audio wave animation that expands horizontally while speaking
-
-Everything else (Pause, Mic, Act/Guide, Demo, Chat Drawer, Settings, Quit) is
-hidden by default and accessible anytime via right-click menu or global hotkeys
-(`Ctrl+Shift+Space` to toggle Live, `ESC` to pause/take over).
+Preserves the Jothi 1.0 obsidian-glass Dynamic Island pill and adds:
+- Extended agent state palettes (thinking, acting, verifying, speaking, error)
+- Integrated Task Monitor inside the expandable drawer with Cancel Task button
+- Interactive ApprovalDialog for risky tool calls (Levels 2–4)
+- Local-first Ollama Settings (provider, host/port, model selector, permission policy,
+  opt-in cloud fallback, and voice engine configuration)
 """
 
 from __future__ import annotations
 
 import datetime
 import html
+import json
 import math
+import urllib.request
+from typing import Any
 
 from PyQt6.QtCore import (
     QEasingCurve,
@@ -103,6 +105,12 @@ QTextBrowser#islandFeed {
     padding: 6px;
     color: #e2e8f0;
 }
+QFrame#taskMonitor {
+    background-color: rgba(15, 23, 42, 200);
+    border: 1px solid rgba(56, 189, 248, 60);
+    border-radius: 10px;
+    padding: 4px;
+}
 QPushButton {
     background-color: rgba(255, 255, 255, 16);
     border: 1px solid rgba(255, 255, 255, 22);
@@ -126,6 +134,15 @@ QPushButton#primaryBtn {
 }
 QPushButton#primaryBtn:hover {
     background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #38bdf8, stop:1 #818cf8);
+}
+QPushButton#dangerBtn {
+    background-color: rgba(244, 63, 94, 40);
+    border: 1px solid rgba(251, 113, 133, 140);
+    color: #fecdd3;
+}
+QPushButton#dangerBtn:hover {
+    background-color: rgba(244, 63, 94, 75);
+    color: #ffffff;
 }
 QPushButton#iconBtn {
     background-color: rgba(255, 255, 255, 12);
@@ -169,7 +186,7 @@ QCheckBox::indicator:checked {
     background: #0ea5e9;
     border: 1px solid #7dd3fc;
 }
-QDialog#settingsDialog {
+QDialog#settingsDialog, QDialog#approvalDialog {
     background-color: #060912;
 }
 QLabel#sectionLabel {
@@ -185,12 +202,17 @@ _STATE_PALETTES = {
     "idle": (QColor("#38bdf8"), QColor("#6366f1"), QColor("#94a3b8")),
     "connecting": (QColor("#a78bfa"), QColor("#38bdf8"), QColor("#c4b5fd")),
     "live": (QColor("#38bdf8"), QColor("#6366f1"), QColor("#2dd4bf")),
+    "thinking": (QColor("#818cf8"), QColor("#a855f7"), QColor("#38bdf8")),
+    "acting": (QColor("#2dd4bf"), QColor("#10b981"), QColor("#38bdf8")),
+    "verifying": (QColor("#38bdf8"), QColor("#22d3ee"), QColor("#34d399")),
+    "speaking": (QColor("#38bdf8"), QColor("#6366f1"), QColor("#f472b6")),
     "paused": (QColor("#fbbf24"), QColor("#f59e0b"), QColor("#fde68a")),
+    "error": (QColor("#fb7185"), QColor("#e11d48"), QColor("#fda4af")),
 }
 
 
 class VoiceOrb(QWidget):
-    """Animated live interaction orb reacting smoothly to voice levels."""
+    """Animated live interaction orb reacting smoothly to voice levels and agent state."""
 
     level_received = pyqtSignal(float)
 
@@ -201,7 +223,7 @@ class VoiceOrb(QWidget):
         self._target_level = 0.0
         self._display_level = 0.0
         self._phase = 0.0
-        self._state = "idle"  # idle | connecting | live | paused
+        self._state = "idle"
 
         self._timer = QTimer(self)
         self._timer.setInterval(30)
@@ -227,7 +249,8 @@ class VoiceOrb(QWidget):
             self._display_level += (self._target_level - self._display_level) * 0.16
         self._target_level *= 0.88
 
-        speed = 0.15 if self._state in ("live", "connecting") else 0.055
+        active_states = ("live", "connecting", "thinking", "acting", "verifying", "speaking")
+        speed = 0.15 if self._state in active_states else 0.055
         self._phase = (self._phase + speed) % (math.tau * 100.0)
         if self.isVisible():
             self.update()
@@ -238,10 +261,9 @@ class VoiceOrb(QWidget):
         cx, cy = self.width() / 2.0, self.height() / 2.0
 
         c1, c2, c3 = _STATE_PALETTES.get(self._state, _STATE_PALETTES["idle"])
-        breathe = 0.5 + 0.5 * math.sin(self._phase * (2.2 if self._state == "connecting" else 1.25))
+        breathe = 0.5 + 0.5 * math.sin(self._phase * (2.2 if self._state in ("connecting", "thinking") else 1.25))
         lv = self._display_level
 
-        # Reactive glow halo
         halo_r = 10.5 + lv * 4.5 + (breathe * 1.6 if self._state != "idle" else breathe * 0.6)
         halo_grad = QRadialGradient(cx, cy, halo_r)
         hc = QColor(c1)
@@ -252,7 +274,6 @@ class VoiceOrb(QWidget):
         p.setBrush(halo_grad)
         p.drawEllipse(QRectF(cx - halo_r, cy - halo_r, halo_r * 2, halo_r * 2))
 
-        # Core live interaction orb
         core_r = 8.4 + lv * 2.4 + (breathe * 0.5 if self._state != "idle" else 0.0)
         ox = math.cos(self._phase * 1.1) * (core_r * 0.45)
         oy = math.sin(self._phase * 0.9) * (core_r * 0.45)
@@ -263,7 +284,6 @@ class VoiceOrb(QWidget):
         p.setBrush(core_grad)
         p.drawEllipse(QRectF(cx - core_r, cy - core_r, core_r * 2, core_r * 2))
 
-        # Specular glass highlight
         spec_r = core_r * 0.35
         spec = QRadialGradient(cx - core_r * 0.30, cy - core_r * 0.32, spec_r * 1.5)
         spec.setColorAt(0.0, QColor(255, 255, 255, 200 if self._state != "idle" else 135))
@@ -271,8 +291,7 @@ class VoiceOrb(QWidget):
         p.setBrush(spec)
         p.drawEllipse(QRectF(cx - core_r * 0.62, cy - core_r * 0.64, spec_r * 2.2, spec_r * 2.2))
 
-        # Subtle live sparkle dot in center when idle, rotating arc when connecting
-        if self._state == "connecting":
+        if self._state in ("connecting", "thinking", "verifying"):
             pen = QPen(QColor(224, 242, 254, 225), 1.7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
             p.setPen(pen)
             p.setBrush(Qt.BrushStyle.NoBrush)
@@ -315,7 +334,7 @@ class WaveformBars(QWidget):
         p.setPen(Qt.PenStyle.NoPen)
 
         c1, c2, c3 = _STATE_PALETTES.get(self._state, _STATE_PALETTES["idle"])
-        lv = max(self._orb.level(), 0.22 if self._state == "connecting" else 0.14)
+        lv = max(self._orb.level(), 0.22 if self._state in ("connecting", "thinking", "acting") else 0.14)
         cy = self.height() / 2.0
         bar_w = 3.2
         gap = 4.2
@@ -334,27 +353,86 @@ class WaveformBars(QWidget):
             p.drawRoundedRect(QRectF(x, cy - h / 2.0, bar_w, h), bar_w / 2.0, bar_w / 2.0)
 
 
+class ApprovalDialog(QDialog):
+    """Interactive approval modal for risky or destructive tool invocations."""
+
+    def __init__(self, request_payload: dict[str, Any], parent=None) -> None:
+        super().__init__(parent)
+        self.setObjectName("approvalDialog")
+        self.setWindowTitle("Jothi Action Approval")
+        self.setMinimumWidth(420)
+        self.setStyleSheet(DARK_STYLE)
+
+        tool_name = str(request_payload.get("tool_name", "unknown_tool"))
+        level = int(request_payload.get("level", 2))
+        summary = str(request_payload.get("summary", ""))
+        reason = str(request_payload.get("reason", ""))
+        arguments = request_payload.get("arguments") or {}
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(10)
+
+        badge_color = "#fb7185" if level >= 4 else ("#fbbf24" if level == 3 else "#38bdf8")
+        title = QLabel(f"APPROVAL REQUIRED  •  LEVEL {level}")
+        title.setStyleSheet(f"color: {badge_color}; font-weight: 700; font-size: 11px; letter-spacing: 1px;")
+        layout.addWidget(title)
+
+        tool_lbl = QLabel(f"Tool: {tool_name}")
+        tool_lbl.setStyleSheet("color: #f8fafc; font-weight: 700; font-size: 13px;")
+        layout.addWidget(tool_lbl)
+
+        if summary:
+            sum_lbl = QLabel(summary)
+            sum_lbl.setWordWrap(True)
+            sum_lbl.setStyleSheet("color: #cbd5e1; font-size: 11px;")
+            layout.addWidget(sum_lbl)
+
+        if reason:
+            reason_lbl = QLabel(f"Policy reason: {reason}")
+            reason_lbl.setWordWrap(True)
+            reason_lbl.setStyleSheet("color: #94a3b8; font-size: 11px;")
+            layout.addWidget(reason_lbl)
+
+        args_box = QPlainTextEdit(json.dumps(arguments, indent=2, default=str))
+        args_box.setReadOnly(True)
+        args_box.setMaximumHeight(120)
+        layout.addWidget(args_box)
+
+        btns = QHBoxLayout()
+        btns.addStretch()
+        deny_btn = QPushButton("Deny")
+        deny_btn.setObjectName("dangerBtn")
+        deny_btn.clicked.connect(self.reject)
+        approve_btn = QPushButton("Approve Action")
+        approve_btn.setObjectName("primaryBtn")
+        approve_btn.clicked.connect(self.accept)
+        btns.addWidget(deny_btn)
+        btns.addWidget(approve_btn)
+        layout.addLayout(btns)
+
+
 class SettingsDialog(QDialog):
-    """Configuration modal for API key, model, voice, FPS, and safety settings."""
+    """Configuration modal for local-first Ollama, optional cloud fallback, voice, and safety."""
 
     def __init__(self, config: JothiConfig, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("settingsDialog")
-        self.setWindowTitle("Jothi Settings")
-        self.setMinimumWidth(450)
+        self.setWindowTitle("Jothi 2.0 Settings")
+        self.setMinimumWidth(480)
         self.setStyleSheet(DARK_STYLE)
         self._config = config
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 18)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
 
-        header = QLabel("JOTHI  •  SETTINGS")
+        header = QLabel("JOTHI 2.0  •  SETTINGS")
         header.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
         header.setStyleSheet("color: #f8fafc; letter-spacing: 1.5px;")
         layout.addWidget(header)
 
-        subtitle = QLabel("Configure your Gemini Live session, screen stream, and safety controls.")
+        subtitle = QLabel("Local-first Ollama intelligence, permissions, voice engine, and optional cloud fallback.")
         subtitle.setStyleSheet("color: #94a3b8; font-size: 11px;")
         layout.addWidget(subtitle)
 
@@ -364,47 +442,75 @@ class SettingsDialog(QDialog):
         layout.addWidget(sep)
 
         form = QFormLayout()
-        form.setSpacing(10)
+        form.setSpacing(8)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
-        model_hdr = QLabel("MODEL & VOICE")
-        model_hdr.setObjectName("sectionLabel")
-        form.addRow(model_hdr, QLabel(""))
+        # --- Intelligence & Ollama ---
+        intel_hdr = QLabel("LOCAL INTELLIGENCE (OLLAMA)")
+        intel_hdr.setObjectName("sectionLabel")
+        form.addRow(intel_hdr, QLabel(""))
+
+        self.provider_combo = QComboBox()
+        self.provider_combo.addItems(["ollama", "gemini", "mock"])
+        self.provider_combo.setCurrentText(config.provider or "ollama")
+        form.addRow("Primary Provider:", self.provider_combo)
+
+        host_row = QHBoxLayout()
+        self.ollama_host_edit = QLineEdit(config.ollama_host)
+        self.ollama_host_edit.setPlaceholderText("127.0.0.1")
+        self.ollama_port_spin = QSpinBox()
+        self.ollama_port_spin.setRange(1, 65535)
+        self.ollama_port_spin.setValue(int(config.ollama_port or 11434))
+        host_row.addWidget(self.ollama_host_edit, stretch=2)
+        host_row.addWidget(self.ollama_port_spin, stretch=1)
+        form.addRow("Ollama Host / Port:", host_row)
+
+        model_row = QHBoxLayout()
+        self.ollama_model_combo = QComboBox()
+        self.ollama_model_combo.setEditable(True)
+        if config.ollama_model:
+            self.ollama_model_combo.addItem(config.ollama_model)
+        self.ollama_model_combo.setCurrentText(config.ollama_model)
+        refresh_btn = QPushButton("Discover")
+        refresh_btn.setToolTip("Query local Ollama /api/tags for installed models")
+        refresh_btn.clicked.connect(self._discover_ollama_models)
+        model_row.addWidget(self.ollama_model_combo, stretch=1)
+        model_row.addWidget(refresh_btn)
+        form.addRow("Ollama Model:", model_row)
+
+        # --- Optional Cloud Compatibility ---
+        cloud_hdr = QLabel("OPTIONAL CLOUD COMPATIBILITY (OPT-IN)")
+        cloud_hdr.setObjectName("sectionLabel")
+        form.addRow(cloud_hdr, QLabel(""))
+
+        self.cloud_fallback_chk = QCheckBox("Allow optional cloud fallback if Ollama fails")
+        self.cloud_fallback_chk.setChecked(config.allow_cloud_fallback)
+        form.addRow("", self.cloud_fallback_chk)
+
+        self.cloud_screen_chk = QCheckBox("Allow sending screenshots to cloud provider")
+        self.cloud_screen_chk.setChecked(config.allow_cloud_screen_upload)
+        form.addRow("", self.cloud_screen_chk)
 
         self.api_key_edit = QLineEdit(config.api_key)
         self.api_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
-        self.api_key_edit.setPlaceholderText("Uses GEMINI_API_KEY env var if left blank")
+        self.api_key_edit.setPlaceholderText("Optional (uses GEMINI_API_KEY env var if blank)")
         form.addRow("Gemini API Key:", self.api_key_edit)
 
         self.model_edit = QLineEdit(config.model)
-        form.addRow("Live Model:", self.model_edit)
+        form.addRow("Gemini Model:", self.model_edit)
 
-        self.voice_combo = QComboBox()
-        self.voice_combo.setEditable(True)
-        self.voice_combo.addItems(["Puck", "Kore", "Charon", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr"])
-        self.voice_combo.setCurrentText(config.voice_name)
-        form.addRow("Voice:", self.voice_combo)
+        # --- Safety & Display ---
+        safety_hdr = QLabel("SAFETY, VOICE & DISPLAY")
+        safety_hdr.setObjectName("sectionLabel")
+        form.addRow(safety_hdr, QLabel(""))
 
-        self.thinking_combo = QComboBox()
-        self.thinking_combo.addItems(["minimal", "low", "medium", "high"])
-        self.thinking_combo.setCurrentText(config.thinking_level)
-        form.addRow("Reasoning Depth:", self.thinking_combo)
+        self.policy_combo = QComboBox()
+        self.policy_combo.addItems(["strict", "balanced", "permissive"])
+        self.policy_combo.setCurrentText(config.permission_policy or "balanced")
+        form.addRow("Permission Policy:", self.policy_combo)
 
-        screen_hdr = QLabel("VISION & DISPLAY")
-        screen_hdr.setObjectName("sectionLabel")
-        form.addRow(screen_hdr, QLabel(""))
-
-        self.fps_spin = QDoubleSpinBox()
-        self.fps_spin.setRange(0.25, 5.0)
-        self.fps_spin.setSingleStep(0.25)
-        self.fps_spin.setValue(config.fps)
-        form.addRow("Screen FPS:", self.fps_spin)
-
-        self.width_spin = QSpinBox()
-        self.width_spin.setRange(640, 1920)
-        self.width_spin.setSingleStep(160)
-        self.width_spin.setValue(config.max_width)
-        form.addRow("Max Frame Width:", self.width_spin)
+        self.tts_voice_edit = QLineEdit(config.tts_voice)
+        form.addRow("TTS Voice:", self.tts_voice_edit)
 
         self.monitor_combo = QComboBox()
         try:
@@ -421,15 +527,7 @@ class SettingsDialog(QDialog):
             self.monitor_combo.setCurrentIndex(idx)
         form.addRow("Target Monitor:", self.monitor_combo)
 
-        behavior_hdr = QLabel("BEHAVIOR & SAFETY")
-        behavior_hdr.setObjectName("sectionLabel")
-        form.addRow(behavior_hdr, QLabel(""))
-
-        self.proactive_chk = QCheckBox("Proactive video (speak when screen changes)")
-        self.proactive_chk.setChecked(config.proactive_video)
-        form.addRow("", self.proactive_chk)
-
-        self.control_chk = QCheckBox("Allow mouse & keyboard control")
+        self.control_chk = QCheckBox("Allow mouse & keyboard control (uncheck for Guide-only)")
         self.control_chk.setChecked(config.allow_control)
         form.addRow("", self.control_chk)
 
@@ -438,13 +536,13 @@ class SettingsDialog(QDialog):
         form.addRow("", self.overlay_chk)
 
         self.extra_prompt = QPlainTextEdit(config.system_prompt_extra)
-        self.extra_prompt.setMaximumHeight(68)
+        self.extra_prompt.setMaximumHeight(60)
         self.extra_prompt.setPlaceholderText("Optional custom instructions for Jothi...")
         form.addRow("Custom Prompt:", self.extra_prompt)
 
         layout.addLayout(form)
 
-        note = QLabel("Click orb: Go Live/Stop  •  Right-click pill: Menu  •  Ctrl+Shift+Space  •  ESC: Pause")
+        note = QLabel("Click orb: Go Live/Stop  •  Right-click pill: Menu  •  Ctrl+Shift+Space  •  ESC: Emergency Stop")
         note.setStyleSheet("color: #64748b; font-size: 10px;")
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -460,15 +558,40 @@ class SettingsDialog(QDialog):
         btns.addWidget(save_btn)
         layout.addLayout(btns)
 
+    def _discover_ollama_models(self) -> None:
+        host = (self.ollama_host_edit.text().strip() or "127.0.0.1")
+        port = int(self.ollama_port_spin.value())
+        url = "http://" + f"{host}:{port}/api/tags"
+        try:
+            with urllib.request.urlopen(url, timeout=3.0) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            names = [m.get("name", "") for m in data.get("models", []) if m.get("name")]
+            current = self.ollama_model_combo.currentText().strip()
+            self.ollama_model_combo.clear()
+            for name in names:
+                self.ollama_model_combo.addItem(name)
+            if current and current not in names:
+                self.ollama_model_combo.insertItem(0, current)
+            if current:
+                self.ollama_model_combo.setCurrentText(current)
+            elif names:
+                self.ollama_model_combo.setCurrentIndex(0)
+        except Exception:
+            pass
+
     def _save(self) -> None:
+        self._config.provider = self.provider_combo.currentText().strip() or "ollama"
+        self._config.ollama_host = self.ollama_host_edit.text().strip() or "127.0.0.1"
+        self._config.ollama_port = int(self.ollama_port_spin.value())
+        self._config.ollama_model = self.ollama_model_combo.currentText().strip()
+        self._config.allow_cloud_fallback = self.cloud_fallback_chk.isChecked()
+        self._config.allow_cloud_screen_upload = self.cloud_screen_chk.isChecked()
+        self._config.fallback_provider = "gemini" if self._config.allow_cloud_fallback else ""
         self._config.api_key = self.api_key_edit.text().strip()
         self._config.model = self.model_edit.text().strip() or "gemini-4-live"
-        self._config.voice_name = self.voice_combo.currentText().strip() or "Puck"
-        self._config.thinking_level = self.thinking_combo.currentText()
-        self._config.fps = float(self.fps_spin.value())
-        self._config.max_width = int(self.width_spin.value())
+        self._config.permission_policy = self.policy_combo.currentText().strip() or "balanced"
+        self._config.tts_voice = self.tts_voice_edit.text().strip() or "en-US-AriaNeural"
         self._config.monitor_index = int(self.monitor_combo.currentData() or 1)
-        self._config.proactive_video = self.proactive_chk.isChecked()
         self._config.allow_control = self.control_chk.isChecked()
         self._config.overlay_enabled = self.overlay_chk.isChecked()
         self._config.system_prompt_extra = self.extra_prompt.toPlainText().strip()
@@ -477,12 +600,7 @@ class SettingsDialog(QDialog):
 
 
 class JothiHUD(QWidget):
-    """Minimal obsidian-glass Dynamic Island HUD.
-
-    - ``idle`` pill: just the glowing live interaction icon (orb)
-    - ``speaking`` pill: smoothly expands to show the live wave animation
-    - ``drawer`` (hidden by default; right-click menu → Show Chat & Controls)
-    """
+    """Minimal obsidian-glass Dynamic Island HUD with Task Monitor and Chat Drawer."""
 
     toggle_live_requested = pyqtSignal()
     pause_requested = pyqtSignal()
@@ -492,10 +610,11 @@ class JothiHUD(QWidget):
     settings_requested = pyqtSignal()
     demo_requested = pyqtSignal()
     quit_requested = pyqtSignal()
+    cancel_task_requested = pyqtSignal()
 
     _IDLE_W, _IDLE_H = 54, 44
     _SPEAK_W, _SPEAK_H = 128, 44
-    _DRAWER_W, _DRAWER_H = 420, 300
+    _DRAWER_W, _DRAWER_H = 440, 350
     _SPEAK_THRESHOLD = 0.04
 
     def __init__(self, config: JothiConfig) -> None:
@@ -512,7 +631,7 @@ class JothiHUD(QWidget):
         self._glow_phase = 0.0
         self._stats_text = ""
 
-        self.setWindowTitle("Jothi")
+        self.setWindowTitle("Jothi 2.0")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.WindowStaysOnTopHint
@@ -545,7 +664,6 @@ class JothiHUD(QWidget):
         root.setContentsMargins(10, 6, 10, 6)
         root.setSpacing(6)
 
-        # ---- Ultra-minimal Dynamic Island Row ----
         bar = QHBoxLayout()
         bar.setContentsMargins(0, 0, 0, 0)
         bar.setSpacing(8)
@@ -559,7 +677,6 @@ class JothiHUD(QWidget):
 
         root.addLayout(bar)
 
-        # ---- Hidden Optional Drawer (opened only from right-click menu) ----
         self.drawer = QWidget()
         d_layout = QVBoxLayout(self.drawer)
         d_layout.setContentsMargins(0, 2, 0, 2)
@@ -567,7 +684,7 @@ class JothiHUD(QWidget):
 
         drawer_hdr = QHBoxLayout()
         drawer_hdr.setSpacing(6)
-        self.drawer_title = QLabel("Jothi")
+        self.drawer_title = QLabel("Jothi 2.0")
         self.drawer_title.setStyleSheet("color: #f8fafc; font-weight: 700; font-size: 11px;")
         drawer_hdr.addWidget(self.drawer_title)
         drawer_hdr.addStretch()
@@ -579,6 +696,24 @@ class JothiHUD(QWidget):
         drawer_hdr.addWidget(hide_btn)
         d_layout.addLayout(drawer_hdr)
 
+        # ---- Task Monitor bar (visible during active tasks) ----
+        self.task_frame = QFrame()
+        self.task_frame.setObjectName("taskMonitor")
+        tf_layout = QHBoxLayout(self.task_frame)
+        tf_layout.setContentsMargins(8, 4, 8, 4)
+        tf_layout.setSpacing(6)
+        self.task_label = QLabel("No active task")
+        self.task_label.setStyleSheet("color: #7dd3fc; font-size: 10px; font-weight: 600;")
+        self.task_label.setWordWrap(True)
+        tf_layout.addWidget(self.task_label, stretch=1)
+        self.cancel_task_btn = QPushButton("Stop")
+        self.cancel_task_btn.setObjectName("dangerBtn")
+        self.cancel_task_btn.setFixedWidth(48)
+        self.cancel_task_btn.clicked.connect(self.cancel_task_requested.emit)
+        tf_layout.addWidget(self.cancel_task_btn)
+        self.task_frame.setVisible(False)
+        d_layout.addWidget(self.task_frame)
+
         self.feed = QTextBrowser()
         self.feed.setObjectName("islandFeed")
         self.feed.setOpenExternalLinks(False)
@@ -588,7 +723,7 @@ class JothiHUD(QWidget):
         input_row = QHBoxLayout()
         input_row.setSpacing(6)
         self.text_input = QLineEdit()
-        self.text_input.setPlaceholderText("Type an instruction…")
+        self.text_input.setPlaceholderText("Type a goal or instruction…")
         self.text_input.returnPressed.connect(self._submit_text)
         input_row.addWidget(self.text_input, stretch=1)
 
@@ -601,17 +736,16 @@ class JothiHUD(QWidget):
 
         root.addWidget(self.drawer, stretch=1)
 
-    # ---- Morphing State Logic ----
-
     def _target_size(self) -> tuple[int, int]:
         if self._drawer_open:
             return self._DRAWER_W, self._DRAWER_H
-        if self._speaking or self._state == "connecting":
+        if self._speaking or self._state in ("connecting", "thinking", "acting", "verifying", "speaking"):
             return self._SPEAK_W, self._SPEAK_H
         return self._IDLE_W, self._IDLE_H
 
     def _sync_visibility(self) -> None:
-        show_wave = self._speaking or self._state == "connecting" or self._drawer_open
+        active_wave = self._state in ("connecting", "thinking", "acting", "verifying", "speaking")
+        show_wave = self._speaking or active_wave or self._drawer_open
         self.waveform.setVisible(show_wave)
         self.drawer.setVisible(self._drawer_open)
 
@@ -664,7 +798,6 @@ class JothiHUD(QWidget):
             self._morph_to_current_target()
 
     def open_drawer(self, force: bool = False) -> None:
-        """Keep Dynamic Island minimal unless explicitly requested from menu."""
         if not force:
             return
         self._drawer_open = True
@@ -683,8 +816,6 @@ class JothiHUD(QWidget):
         y = avail.top() + 10
         self.move(x, y)
 
-    # ---- Input & Context Menu ----
-
     def _submit_text(self) -> None:
         txt = self.text_input.text().strip()
         if not txt:
@@ -702,10 +833,11 @@ class JothiHUD(QWidget):
 
     def contextMenuEvent(self, event) -> None:
         menu = QMenu(self)
-        live_label = "Stop Live" if self._state in ("live", "paused", "connecting") else "Go Live"
+        active = self._state in ("live", "paused", "connecting", "thinking", "acting", "verifying", "speaking")
+        live_label = "Stop Live" if active else "Go Live"
         menu.addAction(live_label, self.toggle_live_requested.emit)
 
-        if self._state in ("live", "paused"):
+        if active:
             pause_label = "Resume" if self._state == "paused" else "Pause"
             menu.addAction(pause_label, self.pause_requested.emit)
 
@@ -718,17 +850,15 @@ class JothiHUD(QWidget):
 
         menu.addSeparator()
         if self._drawer_open:
-            menu.addAction("Hide Chat & Controls", self.close_drawer)
+            menu.addAction("Hide Chat & Task Monitor", self.close_drawer)
         else:
-            menu.addAction("Show Chat & Controls", lambda: self.open_drawer(force=True))
+            menu.addAction("Show Chat & Task Monitor", lambda: self.open_drawer(force=True))
         menu.addAction("Run Demo", self.demo_requested.emit)
         menu.addAction("Settings…", self.settings_requested.emit)
         menu.addAction("Re-center Island", self.snap_to_top_center)
         menu.addSeparator()
         menu.addAction("Quit Jothi", self.quit_requested.emit)
         menu.exec(event.globalPos())
-
-    # ---- Public API (compatible with run.py) ----
 
     def set_status(self, state: str, detail: str) -> None:
         self._state = state
@@ -745,6 +875,22 @@ class JothiHUD(QWidget):
     def set_stats(self, fps: float, latency_ms: int) -> None:
         self._stats_text = f"{fps:.1f}fps • {latency_ms}ms"
         self.setToolTip(f"{self._status_detail} ({self._stats_text})\nClick: Go Live / Stop  •  Right-click: Menu")
+
+    def update_task(self, payload: dict[str, Any]) -> None:
+        """Update the Task Monitor bar from AgentRuntime events."""
+        state = str(payload.get("state", "")).upper()
+        event_name = str(payload.get("event", ""))
+        step = payload.get("step")
+        if state in ("COMPLETED", "CANCELLED", "FAILED"):
+            self.task_label.setText(f"[{state}] {payload.get('reason') or 'Done'}")
+            self.task_frame.setVisible(state == "FAILED")
+            return
+        if isinstance(step, dict):
+            desc = step.get("description") or step.get("tool_name") or event_name
+            self.task_label.setText(f"[{state or 'RUNNING'}] {desc}")
+        else:
+            self.task_label.setText(f"[{state or 'TASK'}] {payload.get('reason') or event_name}")
+        self.task_frame.setVisible(True)
 
     def append_transcript(self, role: str, text: str) -> None:
         ts = datetime.datetime.now().strftime("%H:%M:%S")
@@ -792,10 +938,8 @@ class JothiHUD(QWidget):
         if sb is not None:
             sb.setValue(sb.maximum())
 
-    # ---- Rendering ----
-
     def _tick_glow(self) -> None:
-        if self._state in ("live", "connecting", "paused") or self._speaking:
+        if self._state != "idle" or self._speaking:
             self._glow_phase = (self._glow_phase + 0.085) % math.tau
             if self.isVisible():
                 self.update()
@@ -815,7 +959,6 @@ class JothiHUD(QWidget):
         bg.setColorAt(1.0, QColor(2, 4, 9, 250))
         p.fillPath(path, bg)
 
-        # Glass top specular sheen
         p.save()
         p.setClipPath(path)
         sheen = QLinearGradient(rect.left(), rect.top(), rect.left(), rect.top() + 16)
@@ -824,7 +967,7 @@ class JothiHUD(QWidget):
         p.fillRect(QRectF(rect.left(), rect.top(), rect.width(), 16), sheen)
         p.restore()
 
-        if self._state in ("live", "connecting", "paused") or self._speaking:
+        if self._state != "idle" or self._speaking:
             c1, c2, c3 = _STATE_PALETTES.get(self._state, _STATE_PALETTES["live"])
             shift = 0.5 + 0.5 * math.sin(self._glow_phase)
             b_grad = QLinearGradient(rect.left(), rect.top(), rect.right(), rect.bottom())
@@ -843,8 +986,6 @@ class JothiHUD(QWidget):
 
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawPath(path)
-
-    # ---- Dragging & Click ----
 
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
